@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 /// Kinds of built-in actions, for the picker.
 enum ActionKind: String, CaseIterable, Identifiable {
-    case none, openApp, openURL, shell, hotkey, text, media, page
+    case none, openApp, openURL, shell, hotkey, text, media, page, plugin
+    /// Kinds offered in the built-in action picker.
+    static let builtIn: [ActionKind] = [.none, .openApp, .openURL, .shell, .hotkey, .text, .media, .page]
     var id: String { rawValue }
 
     var title: String {
@@ -16,6 +18,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .text: return L("Type Text")
         case .media: return L("Media Key")
         case .page: return L("Switch Page")
+        case .plugin: return L("Plugin Action")
         }
     }
 
@@ -29,6 +32,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .text: self = .text
         case .media: self = .media
         case .page: self = .page
+        case .plugin: self = .plugin
         }
     }
 
@@ -42,6 +46,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .text: return .text("")
         case .media: return .media(.playPause)
         case .page: return .page(.next)
+        case .plugin: return .none
         }
     }
 }
@@ -77,7 +82,7 @@ struct KeyInspectorView: View {
                     Picker(L("Action"), selection: Binding(
                         get: { ActionKind(config.wrappedValue.action) },
                         set: { k in if k != ActionKind(config.wrappedValue.action) { config.wrappedValue.action = k.defaultAction } })) {
-                        ForEach(ActionKind.allCases) { Text($0.title).tag($0) }
+                        ForEach(ActionKind.builtIn + (ActionKind(config.wrappedValue.action) == .plugin ? [.plugin] : [])) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
                     ActionFields(action: config.action, onAppChosen: appChosen)
@@ -221,6 +226,8 @@ private struct ActionFields: View {
             accessibilityNote
         case .page(let target):
             PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
+        case .plugin(let ref):
+            Text(ref.actionUUID).font(.caption).foregroundColor(.secondary)
         }
     }
 

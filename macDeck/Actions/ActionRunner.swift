@@ -3,6 +3,8 @@ import AppKit
 /// Executes built-in actions. Failures are logged, never thrown.
 final class ActionRunner {
     private let pageHandler: (PageTarget) -> Void
+    /// Set by the plugin host; receives presses of plugin actions.
+    var pluginHandler: ((PluginActionRef) -> Void)?
 
     init(pageHandler: @escaping (PageTarget) -> Void) {
         self.pageHandler = pageHandler
@@ -40,6 +42,8 @@ final class ActionRunner {
             KeyboardEvents.type(text)
         case .media(let key):
             KeyboardEvents.media(key)
+        case .plugin(let ref):
+            if let handler = pluginHandler { handler(ref) } else { log("plugin host not running: \(ref.actionUUID)") }
         }
     }
 

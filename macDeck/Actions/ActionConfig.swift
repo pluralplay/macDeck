@@ -10,6 +10,17 @@ enum ActionConfig: Codable, Equatable {
     case text(String)
     case media(MediaKey)
     case page(PageTarget)
+    /// An action provided by a Stream Deck / Stream Dock plugin.
+    case plugin(PluginActionRef)
+}
+
+/// One placed instance of a plugin action. `context` is stable for the key's lifetime.
+struct PluginActionRef: Codable, Equatable {
+    var pluginUUID: String
+    var actionUUID: String
+    var context: String
+    var settings: JSONValue = .object([:])
+    var state: Int = 0
 }
 
 enum PageTarget: Codable, Equatable {
