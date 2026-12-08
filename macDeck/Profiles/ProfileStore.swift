@@ -1,0 +1,98 @@
+import Foundation
+
+/// Owns the profile on disk and the current page.
+final class ProfileStore: ObservableObject {
+    @Published private(set) var profile: Profile
+    @Published var currentPageIndex = 0 {
+        didSet { if !profile.pages.indices.contains(currentPageIndex) { currentPageIndex = 0 } }
+    }
+
+    let directory: URL
+    var iconsDirectory: URL { directory.appendingPathComponent("icons", isDirectory: true) }
+    private var fileURL: URL { directory.appendingPathComponent("profile.json") }
+    private var pendingSave: DispatchWorkItem?
+
+    static var defaultDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("macDeck", isDirectory: true)
+    }
+
+    init(directory: URL = ProfileStore.defaultDirectory) {
+        self.directory = directory
+        try? FileManager.default.createDirectory(at: directory.appendingPathComponent("icons"), withIntermediateDirectories: true)
+        profile = Self.load(from: directory.appendingPathComponent("profile.json")) ?? .makeDefault()
+    }
+
+    /// Loads the profile; a file that cannot be decoded is moved aside so it is never overwritten.
+    private static func load(from url: URL) -> Profile? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        if let p = try? JSONDecoder().decode(Profile.self, from: data),
+           p.version <= Profile.currentVersion, !p.pages.isEmpty,
+           p.pages.allSatisfy({ $0.keys.count == KeyPosition.count }) {
+            return p
+        }
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let backup = url.deletingLastPathComponent().appendingPathComponent("profile.json.bak-\(stamp)")
+        try? FileManager.default.moveItem(at: url, to: backup)
+        NSLog("macDeck: unreadable profile moved to %@", backup.path)
+        return nil
+    }
+
+    var currentPage: Page { profile.pages[currentPageIndex] }
+
+    func key(at pos: KeyPosition) -> KeyConfig? { currentPage.keys[pos.index] }
+
+    func goTo(_ target: PageTarget) {
+        let n = profile.pages.count
+        switch target {
+        case .next: currentPageIndex = (currentPageIndex + 1) % n
+        case .previous: currentPageIndex = (currentPageIndex - 1 + n) % n
+        case .index(let i): if profile.pages.indices.contains(i) { currentPageIndex = i }
+        }
+    }
+
+    func update(key pos: KeyPosition, _ config: KeyConfig?) {
+        profile.pages[currentPageIndex].keys[pos.index] = config
+        save()
+    }
+
+    func addPage() {
+        profile.pages.append(Page(name: String(format: L("Page %d"), profile.pages.count + 1)))
+        save()
+    }
+
+    func renamePage(at index: Int, to name: String) {
+        guard profile.pages.indices.contains(index) else { return }
+        profile.pages[index].name = name
+        save()
+    }
+
+    func removePage(at index: Int) {
+        guard profile.pages.count > 1, profile.pages.indices.contains(index) else { return }
+        profile.pages.remove(at: index)
+        if currentPageIndex >= profile.pages.count { currentPageIndex = profile.pages.count - 1 }
+        save()
+    }
+
+    func setBrightness(_ value: Int) {
+        profile.brightness = min(max(value, 0), 100)
+        save()
+    }
+
+    /// Debounced save.
+    func save() {
+        pendingSave?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.saveNow() }
+        pendingSave = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: item)
+    }
+
+    func saveNow() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do { try enc.encode(profile).write(to: fileURL, options: .atomic) }
+        catch { NSLog("macDeck: failed to save profile: %@", error.localizedDescription) }
+    }
+}
