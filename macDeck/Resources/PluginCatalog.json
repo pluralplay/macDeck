@@ -1,0 +1,108 @@
+{
+  "repository": "MiraboxSpace/StreamDock-Plugins",
+  "branch": "main",
+  "plugins": [
+    {
+      "uuid": "com.mirabox.counter",
+      "name": "Counter",
+      "version": "1.0",
+      "path": "Examples/counter-plugin/com.mirabox.counter.sdPlugin",
+      "runtime": "html",
+      "description": {
+        "en": "Counts key presses and shows the number on the key.",
+        "ru": "Считает нажатия и показывает число на кнопке."
+      }
+    },
+    {
+      "uuid": "com.httprequest.streamdock",
+      "name": "HTTP Request",
+      "version": "1.0.0",
+      "path": "Plugins/com.httprequest.streamdock.sdPlugin",
+      "runtime": "html",
+      "description": {
+        "en": "Sends an HTTP GET or POST request to any URL.",
+        "ru": "Отправляет HTTP-запрос GET или POST на любой адрес."
+      }
+    },
+    {
+      "uuid": "com.mirabox.streamdock.weather",
+      "name": "Weather",
+      "version": "2.0.2",
+      "path": "Plugins/com.mirabox.streamdock.weather.sdPlugin",
+      "runtime": "html",
+      "description": {
+        "en": "Shows the current weather for a city.",
+        "ru": "Показывает текущую погоду в выбранном городе."
+      }
+    },
+    {
+      "uuid": "com.mirabox.streamdock.spotify",
+      "name": "Spotify",
+      "version": "1.0.1",
+      "path": "Plugins/com.mirabox.streamdock.spotify.sdPlugin",
+      "runtime": "node",
+      "description": {
+        "en": "Controls Spotify playback and shows the current track.",
+        "ru": "Управляет воспроизведением Spotify и показывает текущий трек."
+      }
+    },
+    {
+      "uuid": "com.mirabox.streamdock.speedTest",
+      "name": "Speed Test",
+      "version": "1.0.0",
+      "path": "Plugins/com.mirabox.streamdock.speedTest.sdPlugin",
+      "runtime": "node",
+      "description": {
+        "en": "Measures your internet speed and draws the result on the key.",
+        "ru": "Измеряет скорость интернета и рисует результат на кнопке."
+      },
+      "exclude": [
+        "plugin/custom_node_modules/@napi-rs/canvas-win32-x64-msvc"
+      ]
+    },
+    {
+      "uuid": "com.mirabox.streamdock.minecraftstats",
+      "name": "Minecraft Stats",
+      "version": "1.0.0",
+      "path": "Plugins/com.mirabox.streamdock.minecraftstats.sdPlugin",
+      "runtime": "node",
+      "description": {
+        "en": "Shows the status and player count of a Minecraft server.",
+        "ru": "Показывает состояние и число игроков сервера Minecraft."
+      }
+    },
+    {
+      "uuid": "com.mirabox.streamdock.twitch_live_streaming",
+      "name": "Twitch",
+      "version": "1.0.3",
+      "path": "Plugins/Twitch",
+      "runtime": "node",
+      "description": {
+        "en": "Chat modes, markers, clips and other Twitch stream controls.",
+        "ru": "Режимы чата, маркеры, клипы и другое управление трансляцией Twitch."
+      }
+    },
+    {
+      "uuid": "com.local.streamdock.layoutviewer",
+      "name": "Layout Viewer",
+      "version": "1.0.0",
+      "path": "Examples/layout-viewer-plugin/com.local.streamdock.layoutviewer.sdPlugin",
+      "runtime": "node",
+      "description": {
+        "en": "Example: shows each key's row and column.",
+        "ru": "Пример: показывает строку и столбец каждой кнопки."
+      }
+    },
+    {
+      "uuid": "com.mirabox.streamdock.switchAudio",
+      "name": "Switch Audio",
+      "version": "1.0.3",
+      "path": "Plugins/StreamdockSwitchAudio/com.mirabox.streamdock.switchAudio.sdPlugin",
+      "runtime": "native",
+      "description": {
+        "en": "Switches the audio output or input device (Intel binary, runs via Rosetta).",
+        "ru": "Переключает устройство вывода или ввода звука (программа для Intel, работает через Rosetta)."
+      }
+    }
+  ]
+}
