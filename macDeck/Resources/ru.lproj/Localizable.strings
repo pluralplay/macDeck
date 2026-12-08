@@ -71,3 +71,14 @@
 "App icon" = "Иконка приложения";
 "Remove" = "Убрать";
 "Plugin Action" = "Действие плагина";
+
+/* Secondary screens */
+"Nothing" = "Ничего";
+"Time" = "Время";
+"Date" = "Дата";
+"Current App" = "Активное приложение";
+"CPU Load" = "Загрузка процессора";
+"Memory Usage" = "Занятая память";
+"Text" = "Текст";
+"CPU" = "ЦП";
+"RAM" = "ОЗУ";

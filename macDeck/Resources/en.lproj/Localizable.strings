@@ -71,3 +71,14 @@
 "App icon" = "App icon";
 "Remove" = "Remove";
 "Plugin Action" = "Plugin Action";
+
+/* Secondary screens */
+"Nothing" = "Nothing";
+"Time" = "Time";
+"Date" = "Date";
+"Current App" = "Current App";
+"CPU Load" = "CPU Load";
+"Memory Usage" = "Memory Usage";
+"Text" = "Text";
+"CPU" = "CPU";
+"RAM" = "RAM";
