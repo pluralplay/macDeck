@@ -1,0 +1,65 @@
+name: macDeck
+options:
+  bundleIdPrefix: io.github.pluralplay
+  deploymentTarget:
+    macOS: "12.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "12.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  macDeck:
+    type: application
+    platform: macOS
+    sources:
+      - path: macDeck
+    info:
+      path: macDeck/Resources/Info.plist
+      properties:
+        CFBundleName: macDeck
+        CFBundleDisplayName: macDeck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ru]
+        LSUIElement: true
+        LSMinimumSystemVersion: "12.0"
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "© 2026 pluralplay. GPL-3.0."
+        NSAppleEventsUsageDescription: "macDeck sends keystrokes and media keys for your key actions."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.pluralplay.macdeck
+        PRODUCT_NAME: macDeck
+        ARCHS: "$(ARCHS_STANDARD)"
+        ONLY_ACTIVE_ARCH: NO
+  macDeckTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: macDeckTests
+    dependencies:
+      - target: macDeck
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/macDeck.app/Contents/MacOS/macDeck"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  macDeck:
+    build:
+      targets:
+        macDeck: all
+        macDeckTests: [test]
+    test:
+      targets:
+        - macDeckTests

@@ -24,3 +24,6 @@ dist/
 sparkle_private_key*
 *.p12
 .env
+
+# Local agent workspace
+.superpowers/
