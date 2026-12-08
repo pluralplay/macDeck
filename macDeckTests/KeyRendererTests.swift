@@ -52,6 +52,14 @@ final class KeyRendererTests: XCTestCase {
         XCTAssertLessThan(right.1, 60, "right should be red: \(right)")
     }
 
+    func testLongTitleShrinksToFitOneLine() {
+        let size = KeyRenderer.titleFontSize("Пауза/Пуск", keySize: 85)
+        let w = ("Пауза/Пуск" as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: .semibold)]).width
+        XCTAssertLessThanOrEqual(w, 79)
+        XCTAssertGreaterThanOrEqual(size, 9)
+        XCTAssertEqual(KeyRenderer.titleFontSize("OK", keySize: 85), (85 * 0.17).rounded(.down))
+    }
+
     func testScreenImageSize() {
         let img = KeyRenderer.screenImage(lines: ["12:34"], size: 80)
         XCTAssertEqual(img.width, 80)

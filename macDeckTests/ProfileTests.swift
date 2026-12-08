@@ -68,6 +68,18 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(s.currentPageIndex, 0)
     }
 
+    func testSwapKeys() {
+        let s = ProfileStore(directory: dir)
+        let a = KeyPosition(row: 0, col: 0), b = KeyPosition(row: 2, col: 3)
+        let ka = s.key(at: a)
+        s.update(key: b, key(.shell("x")))
+        s.swapKeys(a, b)
+        XCTAssertEqual(s.key(at: a)?.action, .shell("x"))
+        XCTAssertEqual(s.key(at: b), ka)
+        s.swapKeys(a, a)
+        XCTAssertEqual(s.key(at: a)?.action, .shell("x"))
+    }
+
     func testHotkeyDisplayString() {
         let flags: NSEvent.ModifierFlags = [.command, .shift]
         XCTAssertEqual(Hotkey(keyCode: 0, modifiers: flags.rawValue).displayString, "⇧⌘A")

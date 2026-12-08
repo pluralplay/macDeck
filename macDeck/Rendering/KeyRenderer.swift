@@ -101,25 +101,46 @@ enum KeyRenderer {
         return NSRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
     }
 
-    private static func drawTitle(_ text: String, color: NSColor, size s: CGFloat, centered: Bool, scale: CGFloat = 0.17) {
+    private static func titleAttributes(_ fontSize: CGFloat, _ color: NSColor, wrap: Bool) -> [NSAttributedString.Key: Any] {
         let p = NSMutableParagraphStyle()
         p.alignment = .center
-        p.lineBreakMode = centered ? .byWordWrapping : .byTruncatingTail
+        p.lineBreakMode = wrap ? .byWordWrapping : .byTruncatingTail
+        return [.font: NSFont.systemFont(ofSize: fontSize, weight: .semibold), .foregroundColor: color, .paragraphStyle: p]
+    }
+
+    /// Largest font size (from 17 % of the key down to 9 pt) at which `text` fits on one line.
+    static func titleFontSize(_ text: String, keySize s: CGFloat) -> CGFloat {
+        var size = (s * 0.17).rounded(.down)
+        while size > 9 {
+            let w = (text as NSString).size(withAttributes: titleAttributes(size, .white, wrap: false)).width
+            if w <= s - 6 { break }
+            size -= 1
+        }
+        return size
+    }
+
+    private static func drawTitle(_ text: String, color: NSColor, size s: CGFloat, centered: Bool, scale: CGFloat = 0.17) {
         let maxW = s - 6
+        if !centered {
+            let attrs = titleAttributes(titleFontSize(text, keySize: s), color, wrap: false)
+            let h = (text as NSString).size(withAttributes: attrs).height
+            (text as NSString).draw(with: NSRect(x: 3, y: s * 0.05, width: maxW, height: h),
+                                    options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
+            return
+        }
+        // Centered, multi-line: shrink until the wrapped block fits.
         var fontSize = s * scale
-        var attrs: [NSAttributedString.Key: Any] = [:]
+        var attrs = titleAttributes(fontSize, color, wrap: true)
         var bounds = NSRect.zero
-        let maxH = centered ? s - 6 : s * 0.3
         repeat {
-            attrs = [.font: NSFont.systemFont(ofSize: fontSize, weight: .semibold), .foregroundColor: color, .paragraphStyle: p]
+            attrs = titleAttributes(fontSize, color, wrap: true)
             bounds = (text as NSString).boundingRect(with: NSSize(width: maxW, height: .greatestFiniteMagnitude),
                                                      options: [.usesLineFragmentOrigin], attributes: attrs)
-            if bounds.height <= maxH && (centered || bounds.height <= fontSize * 1.4) { break }
+            if bounds.height <= s - 6 { break }
             fontSize -= 1
         } while fontSize > 8
-        let h = min(bounds.height, maxH)
-        let y = centered ? (s - h) / 2 : s * 0.05
-        (text as NSString).draw(with: NSRect(x: 3, y: y, width: maxW, height: h),
+        let h = min(bounds.height, s - 6)
+        (text as NSString).draw(with: NSRect(x: 3, y: (s - h) / 2, width: maxW, height: h),
                                 options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
     }
 }

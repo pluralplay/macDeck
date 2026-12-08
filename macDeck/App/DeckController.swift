@@ -61,18 +61,21 @@ final class DeckController {
     }
 
     /// Screen 0: time, 1: date, 2: page n/N.
-    @discardableResult
-    private func redrawScreens() -> Bool {
-        let model = device.model
+    static func screenLines(store: ProfileStore, now: Date = Date()) -> [[String]] {
         let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
         let time = DateFormatter(); time.locale = locale; time.setLocalizedDateFormatFromTemplate("jjmm")
         let date = DateFormatter(); date.locale = locale; date.setLocalizedDateFormatFromTemplate("EEEdMMM")
-        let now = Date()
-        let lines: [[String]] = [
+        return [
             [time.string(from: now)],
             date.string(from: now).components(separatedBy: ", "),
             ["\(store.currentPageIndex + 1)/\(store.profile.pages.count)"],
         ]
+    }
+
+    @discardableResult
+    private func redrawScreens() -> Bool {
+        let model = device.model
+        let lines = Self.screenLines(store: store)
         var changed = false
         for i in 0..<min(model.screenCount, lines.count) {
             let img = KeyRenderer.screenImage(lines: lines[i], size: model.screenImageSize)

@@ -56,6 +56,12 @@ final class ProfileStore: ObservableObject {
         save()
     }
 
+    func swapKeys(_ a: KeyPosition, _ b: KeyPosition) {
+        guard a != b else { return }
+        profile.pages[currentPageIndex].keys.swapAt(a.index, b.index)
+        save()
+    }
+
     func addPage() {
         profile.pages.append(Page(name: String(format: L("Page %d"), profile.pages.count + 1)))
         save()

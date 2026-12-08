@@ -1,0 +1,198 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Kinds of built-in actions, for the picker.
+enum ActionKind: String, CaseIterable, Identifiable {
+    case none, openApp, openURL, shell, hotkey, text, media, page
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: return L("No Action")
+        case .openApp: return L("Open App")
+        case .openURL: return L("Open Link or File")
+        case .shell: return L("Shell Command")
+        case .hotkey: return L("Hotkey")
+        case .text: return L("Type Text")
+        case .media: return L("Media Key")
+        case .page: return L("Switch Page")
+        }
+    }
+
+    init(_ a: ActionConfig) {
+        switch a {
+        case .none: self = .none
+        case .openApp: self = .openApp
+        case .openURL: self = .openURL
+        case .shell: self = .shell
+        case .hotkey: self = .hotkey
+        case .text: self = .text
+        case .media: self = .media
+        case .page: self = .page
+        }
+    }
+
+    var defaultAction: ActionConfig {
+        switch self {
+        case .none: return .none
+        case .openApp: return .openApp(path: "")
+        case .openURL: return .openURL("")
+        case .shell: return .shell("")
+        case .hotkey: return .hotkey(Hotkey(keyCode: 49, modifiers: NSEvent.ModifierFlags.command.rawValue))
+        case .text: return .text("")
+        case .media: return .media(.playPause)
+        case .page: return .page(.next)
+        }
+    }
+}
+
+struct KeyInspectorView: View {
+    @ObservedObject var store: ProfileStore
+    let position: KeyPosition
+    let runAction: (ActionConfig) -> Void
+
+    private var config: Binding<KeyConfig> {
+        Binding(get: { store.key(at: position) ?? KeyConfig(title: "", action: .none) },
+                set: { store.update(key: position, $0) })
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
+                section(L("Appearance")) {
+                    TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
+                    HStack {
+                        TextField(L("SF Symbol (e.g. star.fill)"), text: Binding(
+                            get: { config.wrappedValue.symbol ?? "" },
+                            set: { config.wrappedValue.symbol = $0.isEmpty ? nil : $0 }))
+                            .textFieldStyle(.roundedBorder)
+                        Button(L("Symbols…")) { NSWorkspace.shared.open(URL(string: "https://developer.apple.com/sf-symbols/")!) }
+                    }
+                    HStack {
+                        Button(L("Choose Image…")) { chooseImage() }
+                        if config.wrappedValue.iconFile != nil {
+                            Button(L("Remove Image")) { config.wrappedValue.iconFile = nil }
+                        }
+                    }
+                    ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+                    ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
+                }
+                section(L("Action")) {
+                    Picker(L("Action"), selection: Binding(
+                        get: { ActionKind(config.wrappedValue.action) },
+                        set: { k in if k != ActionKind(config.wrappedValue.action) { config.wrappedValue.action = k.defaultAction } })) {
+                        ForEach(ActionKind.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    ActionFields(action: config.action)
+                    Button(L("Test Action")) { runAction(config.wrappedValue.action) }
+                        .disabled(config.wrappedValue.action == .none)
+                }
+                Button(L("Clear Key"), role: .destructive) { store.update(key: position, nil) }
+                    .disabled(store.key(at: position) == nil)
+            }
+            .padding(18)
+        }
+    }
+
+    @ViewBuilder
+    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline).foregroundColor(.secondary)
+            content()
+        }
+    }
+
+    private func color(_ path: WritableKeyPath<KeyConfig, RGBColor>) -> Binding<Color> {
+        Binding(get: { Color(nsColor: KeyRenderer.nsColor(config.wrappedValue[keyPath: path])) },
+                set: { c in
+                    guard let ns = NSColor(c).usingColorSpace(.sRGB) else { return }
+                    config.wrappedValue[keyPath: path] = RGBColor(r: Double(ns.redComponent), g: Double(ns.greenComponent), b: Double(ns.blueComponent))
+                })
+    }
+
+    private func chooseImage() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let name = UUID().uuidString + "." + (url.pathExtension.isEmpty ? "png" : url.pathExtension)
+        do {
+            try FileManager.default.copyItem(at: url, to: store.iconsDirectory.appendingPathComponent(name))
+            config.wrappedValue.iconFile = name
+        } catch {
+            NSLog("macDeck: cannot copy icon: %@", error.localizedDescription)
+        }
+    }
+}
+
+/// Editors for the selected action's parameters.
+private struct ActionFields: View {
+    @Binding var action: ActionConfig
+
+    var body: some View {
+        switch action {
+        case .none:
+            EmptyView()
+        case .openApp(let path):
+            HStack {
+                Text(path.isEmpty ? L("No app chosen") : FileManager.default.displayName(atPath: path))
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer()
+                Button(L("Choose App…")) {
+                    let panel = NSOpenPanel()
+                    panel.allowedContentTypes = [.application]
+                    panel.directoryURL = URL(fileURLWithPath: "/Applications")
+                    if panel.runModal() == .OK, let url = panel.url { action = .openApp(path: url.path) }
+                }
+            }
+        case .openURL(let s):
+            TextField(L("https://… or /path/to/file"), text: Binding(get: { s }, set: { action = .openURL($0) }))
+                .textFieldStyle(.roundedBorder)
+        case .shell(let s):
+            TextEditor(text: Binding(get: { s }, set: { action = .shell($0) }))
+                .font(.system(.body, design: .monospaced)).frame(height: 80)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+            Text(L("Runs with /bin/zsh -lc")).font(.caption).foregroundColor(.secondary)
+        case .hotkey(let hk):
+            HotkeyRecorder(hotkey: Binding(get: { hk }, set: { action = .hotkey($0) }))
+            accessibilityNote
+        case .text(let s):
+            TextEditor(text: Binding(get: { s }, set: { action = .text($0) }))
+                .frame(height: 80)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+            accessibilityNote
+        case .media(let key):
+            Picker(L("Media Key"), selection: Binding(get: { key }, set: { action = .media($0) })) {
+                ForEach(MediaKey.allCases, id: \.self) { Text($0.title).tag($0) }
+            }.labelsHidden()
+        case .page(let target):
+            PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
+        }
+    }
+
+    private var accessibilityNote: some View {
+        Text(L("Needs Accessibility permission (Settings → Privacy & Security)."))
+            .font(.caption).foregroundColor(.secondary)
+    }
+}
+
+private struct PageTargetFields: View {
+    @Binding var target: PageTarget
+
+    private enum Kind: Hashable { case next, previous, index }
+
+    var body: some View {
+        let kind: Kind = { switch target { case .next: return .next; case .previous: return .previous; case .index: return .index } }()
+        Picker(L("Page"), selection: Binding(get: { kind }, set: { k in
+            switch k { case .next: target = .next; case .previous: target = .previous; case .index: target = .index(0) }
+        })) {
+            Text(L("Next Page")).tag(Kind.next)
+            Text(L("Previous Page")).tag(Kind.previous)
+            Text(L("Go to Page")).tag(Kind.index)
+        }.labelsHidden()
+        if case .index(let i) = target {
+            Stepper(String(format: L("Page %d"), i + 1), value: Binding(get: { i + 1 }, set: { target = .index(max(0, $0 - 1)) }), in: 1...99)
+        }
+    }
+}
