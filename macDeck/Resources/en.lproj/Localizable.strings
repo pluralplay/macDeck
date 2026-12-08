@@ -71,3 +71,8 @@
 "App icon" = "App icon";
 "Remove" = "Remove";
 "Plugin Action" = "Plugin Action";
+"Downloading Node.js %@…" = "Downloading Node.js %@…";
+"Installing plugin dependencies…" = "Installing plugin dependencies…";
+"Restarting…" = "Restarting…";
+"Plugin server is not running" = "Plugin server is not running";
+"This plugin can't run on macOS" = "This plugin can't run on macOS";
