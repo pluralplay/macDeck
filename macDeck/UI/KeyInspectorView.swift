@@ -71,6 +71,10 @@ struct KeyInspectorView: View {
                             Button(L("Remove Image")) { config.wrappedValue.iconFile = nil }
                         }
                     }
+                    if config.wrappedValue.iconFile != nil {
+                        Text(L("Leave the title empty to fill the whole key with the image."))
+                            .font(.caption).foregroundColor(.secondary)
+                    }
                     ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
                     ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
                 }

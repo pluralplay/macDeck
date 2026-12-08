@@ -32,10 +32,15 @@ enum KeyRenderer {
 
             let icon = loadIcon(config, iconsDirectory: iconsDirectory, tint: nsColor(config.titleColor), size: s)
             let hasTitle = !config.title.isEmpty
-            if let icon = icon {
-                let area = hasTitle ? NSRect(x: s * 0.15, y: s * 0.3, width: s * 0.7, height: s * 0.62)
-                                    : NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
-                icon.draw(in: aspectFit(icon.size, in: area))
+            if let (image, isPicture) = icon {
+                if isPicture && !hasTitle {
+                    // A picture with no title covers the whole key.
+                    image.draw(in: aspectFill(image.size, in: NSRect(x: 0, y: 0, width: s, height: s)))
+                } else {
+                    let area = hasTitle ? NSRect(x: s * 0.15, y: s * 0.3, width: s * 0.7, height: s * 0.62)
+                                        : NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
+                    image.draw(in: aspectFit(image.size, in: area))
+                }
             }
             if hasTitle {
                 drawTitle(config.title, color: nsColor(config.titleColor), size: s, centered: icon == nil)
@@ -72,14 +77,15 @@ enum KeyRenderer {
 
     // MARK: - Helpers
 
-    private static func loadIcon(_ c: KeyConfig, iconsDirectory: URL, tint: NSColor, size: CGFloat) -> NSImage? {
+    /// The key's picture (`isPicture` = user image file) or tinted symbol.
+    private static func loadIcon(_ c: KeyConfig, iconsDirectory: URL, tint: NSColor, size: CGFloat) -> (NSImage, isPicture: Bool)? {
         if let file = c.iconFile, let img = NSImage(contentsOf: iconsDirectory.appendingPathComponent(file)) {
-            return img
+            return (img, true)
         }
         if let name = c.symbol,
            let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: size * 0.4, weight: .semibold)) {
-            return tinted(sym, tint)
+            return (tinted(sym, tint), false)
         }
         return nil
     }
@@ -92,6 +98,13 @@ enum KeyRenderer {
         NSRect(origin: .zero, size: image.size).fill(using: .sourceAtop)
         out.unlockFocus()
         return out
+    }
+
+    private static func aspectFill(_ size: NSSize, in rect: NSRect) -> NSRect {
+        guard size.width > 0, size.height > 0 else { return rect }
+        let k = max(rect.width / size.width, rect.height / size.height)
+        let w = size.width * k, h = size.height * k
+        return NSRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
     }
 
     private static func aspectFit(_ size: NSSize, in rect: NSRect) -> NSRect {

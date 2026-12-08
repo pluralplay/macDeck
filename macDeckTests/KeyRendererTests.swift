@@ -60,6 +60,36 @@ final class KeyRendererTests: XCTestCase {
         XCTAssertEqual(KeyRenderer.titleFontSize("OK", keySize: 85), (85 * 0.17).rounded(.down))
     }
 
+    func writeSolidPNG(_ name: String, width: Int, height: Int) throws {
+        let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(red: 1, green: 0, blue: 0, alpha: 1); ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
+        try rep.representation(using: .png, properties: [:])!.write(to: icons.appendingPathComponent(name))
+    }
+
+    func testImageWithoutTitleFillsWholeKey() throws {
+        let name = "solid-\(UUID().uuidString).png"
+        try writeSolidPNG(name, width: 200, height: 100)   // wide image: must be cropped, not letterboxed
+        defer { try? FileManager.default.removeItem(at: icons.appendingPathComponent(name)) }
+        let cfg = KeyConfig(title: "", iconFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
+        let img = KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons)
+        for (x, y) in [(1, 1), (83, 1), (1, 83), (83, 83), (42, 42)] {
+            let (r, _, b) = pixel(img, x, y)
+            XCTAssertGreaterThan(r, 200, "(\(x),\(y)) should be image red")
+            XCTAssertLessThan(b, 40)
+        }
+    }
+
+    func testImageWithTitleKeepsBackgroundAtCorners() throws {
+        let name = "solid-\(UUID().uuidString).png"
+        try writeSolidPNG(name, width: 100, height: 100)
+        defer { try? FileManager.default.removeItem(at: icons.appendingPathComponent(name)) }
+        let cfg = KeyConfig(title: "Hi", iconFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
+        let (_, _, b) = pixel(KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons), 1, 1)
+        XCTAssertGreaterThan(b, 200)
+    }
+
     func testScreenImageSize() {
         let img = KeyRenderer.screenImage(lines: ["12:34"], size: 80)
         XCTAssertEqual(img.width, 80)
