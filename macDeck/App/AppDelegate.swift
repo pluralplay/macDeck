@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showSettings() {
-        windows.show(id: "settings", title: L("macDeck Settings"), size: NSSize(width: 460, height: 300), resizable: false) {
+        windows.show(id: "settings", title: L("macDeck Settings"), size: NSSize(width: 460, height: 520), resizable: false) {
             SettingsView(store: store, device: device)
         }
     }

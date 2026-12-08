@@ -146,6 +146,38 @@ final class DeviceManager: ObservableObject {
     func flush() { send([MiraboxProtocol.flush()]) }
     func setBrightness(_ percent: Int) { send([MiraboxProtocol.brightness(percent)]) }
 
+    /// Writes the boot logo into the device's flash, then redraws the current page.
+    func uploadBootLogo(_ bgr: Data, progress: @escaping (Double) -> Void, completion: @escaping (Bool) -> Void) {
+        guard let dev = current else { completion(false); return }
+        let reports = MiraboxProtocol.bootLogoReports(bgr: bgr)
+        queue.async { [weak self] in
+            var ok = true
+            for (i, r) in reports.enumerated() {
+                if !dev.write(r) { ok = false; break }
+                if i % 64 == 0 { let p = Double(i) / Double(reports.count); DispatchQueue.main.async { progress(p) } }
+            }
+            // The device acknowledges after storing; give it a moment before drawing keys again.
+            Thread.sleep(forTimeInterval: 1.0)
+            dev.write(MiraboxProtocol.wake())
+            DispatchQueue.main.async {
+                progress(1)
+                completion(ok)
+                if ok { self?.onConnect?() }
+            }
+        }
+    }
+
+    /// Shows the stored boot logo for a few seconds, then returns to the current page.
+    func previewBootLogo(seconds: TimeInterval = 4) {
+        guard isConnected else { return }
+        send([MiraboxProtocol.clear(slot: nil), MiraboxProtocol.disconnect()])
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self = self, self.isConnected else { return }
+            self.send([MiraboxProtocol.wake()])
+            self.onConnect?()
+        }
+    }
+
     /// Blanks the device and hands it back to its idle logo. Blocks until written.
     func shutdown() {
         guard let dev = current else { return }

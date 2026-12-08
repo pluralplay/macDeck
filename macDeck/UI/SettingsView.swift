@@ -18,6 +18,9 @@ struct SettingsView: View {
                 }
             }
             Section {
+                BootLogoSection(device: device)
+            }
+            Section {
                 Picker(L("Language"), selection: $language) {
                     ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
                 }
@@ -89,5 +92,75 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
         try? p.run()
         NSApp.terminate(nil)
+    }
+}
+
+/// Picks a picture and stores it as the device's boot logo.
+private struct BootLogoSection: View {
+    @ObservedObject var device: DeviceManager
+    @State private var preview: NSImage? = BootLogoSection.loadSaved()
+    @State private var progress: Double?
+    @State private var message: String?
+
+    static var savedURL: URL { ProfileStore.defaultDirectory.appendingPathComponent("bootlogo.png") }
+
+    static func loadSaved() -> NSImage? { NSImage(contentsOf: savedURL) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("Device logo")).font(.headline)
+            Text(L("Stored in the device and shown while macDeck isn't running."))
+                .font(.caption).foregroundColor(.secondary)
+            HStack(alignment: .top, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 6).fill(Color.black)
+                    if let img = preview {
+                        Image(nsImage: img).resizable().aspectRatio(contentMode: .fill)
+                            .frame(width: 171, height: 96).clipped()
+                    } else {
+                        Image(systemName: "photo").foregroundColor(.secondary)
+                    }
+                }
+                .frame(width: 171, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 6) {
+                    Button(L("Choose Image…")) { choose() }
+                    Button(L("Upload to Device")) { upload() }
+                        .disabled(preview == nil || !device.isConnected || progress != nil)
+                    Button(L("Show on Device")) { device.previewBootLogo() }
+                        .disabled(!device.isConnected || progress != nil)
+                }
+            }
+            // Fixed-height status line so the form doesn't jump.
+            ZStack(alignment: .leading) {
+                if let p = progress { ProgressView(value: p) }
+                else if let m = message { Text(m).font(.caption).foregroundColor(.secondary) }
+            }
+            .frame(height: 16)
+        }
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, let url = panel.url,
+              let img = NSImage(contentsOf: url),
+              let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let canvas = BootLogo.canvas(from: cg, model: device.model)
+        let rep = NSBitmapImageRep(cgImage: canvas)
+        try? rep.representation(using: .png, properties: [:])?.write(to: Self.savedURL, options: .atomic)
+        preview = NSImage(cgImage: canvas, size: NSSize(width: canvas.width, height: canvas.height))
+        message = L("Not uploaded yet.")
+    }
+
+    private func upload() {
+        guard let img = preview, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        let bgr = BootLogo.bitmap(from: cg, model: device.model)
+        progress = 0
+        message = nil
+        device.uploadBootLogo(bgr, progress: { progress = $0 }) { ok in
+            progress = nil
+            message = ok ? L("Logo saved to the device.") : L("Upload failed. Check the connection and try again.")
+        }
     }
 }

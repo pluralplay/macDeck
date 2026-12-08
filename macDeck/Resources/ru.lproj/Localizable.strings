@@ -71,3 +71,10 @@
 "App icon" = "Иконка приложения";
 "Remove" = "Убрать";
 "Plugin Action" = "Действие плагина";
+"Device logo" = "Заставка устройства";
+"Stored in the device and shown while macDeck isn't running." = "Хранится в устройстве и показывается, когда macDeck не запущен.";
+"Upload to Device" = "Загрузить в устройство";
+"Show on Device" = "Показать на устройстве";
+"Not uploaded yet." = "Ещё не загружено.";
+"Logo saved to the device." = "Заставка сохранена в устройстве.";
+"Upload failed. Check the connection and try again." = "Не удалось загрузить. Проверьте подключение и попробуйте ещё раз.";

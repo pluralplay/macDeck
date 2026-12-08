@@ -71,3 +71,10 @@
 "App icon" = "App icon";
 "Remove" = "Remove";
 "Plugin Action" = "Plugin Action";
+"Device logo" = "Device logo";
+"Stored in the device and shown while macDeck isn't running." = "Stored in the device and shown while macDeck isn't running.";
+"Upload to Device" = "Upload to Device";
+"Show on Device" = "Show on Device";
+"Not uploaded yet." = "Not uploaded yet.";
+"Logo saved to the device." = "Logo saved to the device.";
+"Upload failed. Check the connection and try again." = "Upload failed. Check the connection and try again.";

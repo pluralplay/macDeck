@@ -40,6 +40,17 @@ enum MiraboxProtocol {
         return [header] + chunks
     }
 
+    /// Boot logo (shown while no host is connected; stored in the device's flash):
+    /// header with the byte count, then the raw BGR888 bitmap in raw reports.
+    static func bootLogoReports(bgr: Data) -> [[UInt8]] {
+        let n = bgr.count
+        let header = command("LOG", [UInt8(n >> 24 & 0xff), UInt8(n >> 16 & 0xff),
+                                     UInt8(n >> 8 & 0xff), UInt8(n & 0xff), 0x01])
+        let bytes = [UInt8](bgr)
+        let chunks = stride(from: 0, to: n, by: reportSize).map { report(Array(bytes[$0..<min($0 + reportSize, n)])) }
+        return [header] + chunks
+    }
+
     private static let ack: [UInt8] = Array("ACK".utf8) + [0, 0] + Array("OK".utf8) + [0, 0]
 
     /// Key code of an input report, or nil when the report is not a key event.

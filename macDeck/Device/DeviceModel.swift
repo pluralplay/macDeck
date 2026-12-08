@@ -28,6 +28,9 @@ struct DeviceModel {
     let screenImageSize: Int
     /// Clockwise rotation applied to image content so it appears upright.
     let rotationDegrees: Int
+    /// Full-panel boot logo canvas, as the user sees it (landscape).
+    let logoWidth: Int
+    let logoHeight: Int
 
     /// Image slot (and input key code) of a main-grid key.
     func slot(for pos: KeyPosition) -> UInt8 {
@@ -45,7 +48,8 @@ struct DeviceModel {
     static let streamDock293S = DeviceModel(
         name: "Stream Dock 293S", vendorID: 0x5548, productID: 0x6670,
         columns: 5, rows: 3, screenCount: 3,
-        keyImageSize: 85, screenImageSize: 80, rotationDegrees: 270)
+        keyImageSize: 85, screenImageSize: 80, rotationDegrees: 270,
+        logoWidth: 854, logoHeight: 480)
 
     static let all = [streamDock293S]
 }
