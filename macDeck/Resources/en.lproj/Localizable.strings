@@ -78,3 +78,37 @@
 "Not uploaded yet." = "Not uploaded yet.";
 "Logo saved to the device." = "Logo saved to the device.";
 "Upload failed. Check the connection and try again." = "Upload failed. Check the connection and try again.";
+
+/* Secondary screens */
+"Nothing" = "Nothing";
+"Time" = "Time";
+"Date" = "Date";
+"Current App" = "Current App";
+"CPU Load" = "CPU Load";
+"Memory Usage" = "Memory Usage";
+"Text" = "Text";
+"CPU" = "CPU";
+"RAM" = "RAM";
+"Screen %d" = "Screen %d";
+"Shows" = "Shows";
+"Screens only show information; pressing them does nothing." = "Screens only show information; pressing them does nothing.";
+"Long text is wrapped and shrunk to fit." = "Long text is wrapped and shrunk to fit.";
+"The image fills the whole screen." = "The image fills the whole screen.";
+"The screen stays dark." = "The screen stays dark.";
+"Hours and minutes, 24-hour clock." = "Hours and minutes, 24-hour clock.";
+"Weekday, day and month." = "Weekday, day and month.";
+"Number and name of the current page." = "Number and name of the current page.";
+"Icon of the app in front." = "Icon of the app in front.";
+"Total processor load, updated every 2 seconds." = "Total processor load, updated every 2 seconds.";
+"Share of memory in use, updated every 2 seconds." = "Share of memory in use, updated every 2 seconds.";
+
+/* Pages bound to apps */
+"Apps…" = "Apps…";
+"Apps (%d)…" = "Apps (%d)…";
+"Apps that switch to this page when they come to the front" = "Apps that switch to this page when they come to the front";
+"Switch to this page when one of these apps comes to the front." = "Switch to this page when one of these apps comes to the front.";
+"No apps yet." = "No apps yet.";
+"Add App…" = "Add App…";
+"Running Apps" = "Running Apps";
+"No other apps running" = "No other apps running";
+"When an app without its own page comes to the front, the previous page returns." = "When an app without its own page comes to the front, the previous page returns.";

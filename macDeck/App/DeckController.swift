@@ -6,15 +6,16 @@ final class DeckController {
     let device: DeviceManager
     let store: ProfileStore
     let runner: ActionRunner
+    let screens: ScreenDataSource
     private var sentKeys: [KeyPosition: Data] = [:]
     private var sentScreens: [Int: Data] = [:]
     private var bag = Set<AnyCancellable>()
-    private var minuteTimer: Timer?
 
-    init(device: DeviceManager, store: ProfileStore, runner: ActionRunner) {
+    init(device: DeviceManager, store: ProfileStore, runner: ActionRunner, screens: ScreenDataSource) {
         self.device = device
         self.store = store
         self.runner = runner
+        self.screens = screens
 
         device.onConnect = { [weak self] in self?.deviceConnected() }
         device.onKeyPress = { [weak self] pos in self?.keyPressed(pos) }
@@ -27,7 +28,14 @@ final class DeckController {
         store.$profile.map(\.brightness).removeDuplicates()
             .sink { [weak device] in device?.setBrightness($0) }
             .store(in: &bag)
-        scheduleMinuteTimer()
+        // Clock, stats and frontmost app only touch the screens.
+        screens.objectWillChange
+            .debounce(for: .milliseconds(30), scheduler: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self = self, self.device.isConnected else { return }
+                if self.redrawScreens() { self.device.flush() }
+            }
+            .store(in: &bag)
     }
 
     private func deviceConnected() {
@@ -60,25 +68,12 @@ final class DeckController {
         if changed { device.flush() }
     }
 
-    /// Screen 0: time, 1: date, 2: page n/N.
-    static func screenLines(store: ProfileStore, now: Date = Date()) -> [[String]] {
-        let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-        let time = DateFormatter(); time.locale = locale; time.setLocalizedDateFormatFromTemplate("jjmm")
-        let date = DateFormatter(); date.locale = locale; date.setLocalizedDateFormatFromTemplate("EEEdMMM")
-        return [
-            [time.string(from: now)],
-            date.string(from: now).components(separatedBy: ", "),
-            ["\(store.currentPageIndex + 1)/\(store.profile.pages.count)"],
-        ]
-    }
-
     @discardableResult
     private func redrawScreens() -> Bool {
         let model = device.model
-        let lines = Self.screenLines(store: store)
         var changed = false
-        for i in 0..<min(model.screenCount, lines.count) {
-            let img = KeyRenderer.screenImage(lines: lines[i], size: model.screenImageSize)
+        for (i, content) in screens.contents(screenCount: model.screenCount).enumerated() {
+            let img = KeyRenderer.screenImage(content, size: model.screenImageSize)
             let jpeg = KeyRenderer.deviceJPEG(img, rotationDegrees: model.rotationDegrees)
             if sentScreens[i] != jpeg {
                 device.setScreen(i, jpeg: jpeg)
@@ -87,15 +82,5 @@ final class DeckController {
             }
         }
         return changed
-    }
-
-    private func scheduleMinuteTimer() {
-        let next = ceil(Date().timeIntervalSinceReferenceDate / 60) * 60 + 0.5
-        let t = Timer(fire: Date(timeIntervalSinceReferenceDate: next), interval: 60, repeats: true) { [weak self] _ in
-            guard let self = self, self.device.isConnected else { return }
-            if self.redrawScreens() { self.device.flush() }
-        }
-        RunLoop.main.add(t, forMode: .common)
-        minuteTimer = t
     }
 }

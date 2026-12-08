@@ -61,6 +61,93 @@ enum KeyRenderer {
         return ctx.makeImage()!
     }
 
+    /// Draws a secondary screen's widget content on black.
+    static func screenImage(_ content: ScreenContent, size: Int) -> CGImage {
+        let ctx = makeContext(size, size)
+        let s = CGFloat(size)
+        let full = NSRect(x: 0, y: 0, width: s, height: s)
+        drawing(ctx) {
+            NSGraphicsContext.current?.imageInterpolation = .high
+            NSColor.black.setFill(); full.fill()
+            switch content {
+            case .blank:
+                break
+            case .lines(let lines):
+                let font = fittedFont(lines, max: s * (lines.count > 1 ? 0.27 : 0.36), width: s - 8, height: s - 8)
+                drawStack(lines.map { ($0, font, NSColor.white) }, in: full)
+            case .page(let counter, let name):
+                let big = fittedFont([counter], max: s * 0.34, width: s - 8, height: s * 0.5)
+                let small = fittedFont([name], max: s * 0.17, min: 8, width: s - 8, height: s * 0.3, weight: .medium)
+                drawStack([(counter, big, .white), (name, small, NSColor(white: 0.75, alpha: 1))], in: full, gap: s * 0.03)
+            case .gauge(let label, let value, let fraction):
+                let barHeight = (s * 0.08).rounded()
+                let track = NSRect(x: s * 0.1, y: s * 0.12, width: s * 0.8, height: barHeight)
+                let small = fittedFont([label], max: s * 0.16, min: 8, width: s - 8, height: s * 0.2, weight: .medium)
+                let big = fittedFont([value], max: s * 0.32, width: s - 8, height: s * 0.45)
+                let textArea = NSRect(x: 0, y: track.maxY, width: s, height: s - track.maxY)
+                drawStack([(label, small, NSColor(white: 0.65, alpha: 1)), (value, big, .white)], in: textArea)
+                NSColor(white: 0.22, alpha: 1).setFill()
+                NSBezierPath(roundedRect: track, xRadius: barHeight / 2, yRadius: barHeight / 2).fill()
+                if let f = fraction, f > 0 {
+                    gaugeColor(f).setFill()
+                    let bar = NSRect(x: track.minX, y: track.minY, width: max(track.width * CGFloat(min(f, 1)), barHeight), height: barHeight)
+                    NSBezierPath(roundedRect: bar, xRadius: barHeight / 2, yRadius: barHeight / 2).fill()
+                }
+            case .text(let text):
+                drawTitle(text, color: .white, size: s, centered: true, scale: 0.24)
+            case .picture(let url):
+                if let image = NSImage(contentsOf: url) { image.draw(in: aspectFill(image.size, in: full)) }
+            case .appIcon(let path):
+                // App icons carry a transparent margin around the body; overscan a little so the body fills the screen.
+                NSWorkspace.shared.icon(forFile: path).draw(in: full.insetBy(dx: -s * 0.07, dy: -s * 0.07))
+            }
+        }
+        return ctx.makeImage()!
+    }
+
+    /// Green, then orange, then red as usage grows.
+    private static func gaugeColor(_ fraction: Double) -> NSColor {
+        if fraction < 0.6 { return NSColor(srgbRed: 0.2, green: 0.8, blue: 0.35, alpha: 1) }
+        if fraction < 0.85 { return NSColor(srgbRed: 1, green: 0.62, blue: 0.1, alpha: 1) }
+        return NSColor(srgbRed: 1, green: 0.27, blue: 0.23, alpha: 1)
+    }
+
+    private static func screenFont(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
+    }
+
+    /// Largest font (≤ `max`, ≥ `min`) at which every line fits `width` and all lines fit `height`.
+    private static func fittedFont(_ lines: [String], max: CGFloat, min: CGFloat = 9, width: CGFloat, height: CGFloat,
+                                   weight: NSFont.Weight = .semibold) -> NSFont {
+        var size = max.rounded(.down)
+        while size > min {
+            let font = screenFont(size, weight)
+            let sizes = lines.map { ($0 as NSString).size(withAttributes: [.font: font]) }
+            if sizes.allSatisfy({ $0.width <= width }), sizes.reduce(0, { $0 + $1.height }) <= height { break }
+            size -= 1
+        }
+        return screenFont(size, weight)
+    }
+
+    /// Draws single lines stacked and centered in `rect`; lines too wide are truncated.
+    private static func drawStack(_ lines: [(String, NSFont, NSColor)], in rect: NSRect, gap: CGFloat = 0) {
+        let p = NSMutableParagraphStyle()
+        p.alignment = .center
+        p.lineBreakMode = .byTruncatingTail
+        let items = lines.map { text, font, color -> (String, [NSAttributedString.Key: Any], CGFloat) in
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: p]
+            return (text, attrs, (text as NSString).size(withAttributes: attrs).height)
+        }
+        let total = items.reduce(0) { $0 + $1.2 } + gap * CGFloat(max(items.count - 1, 0))
+        var top = rect.midY + total / 2
+        for (text, attrs, h) in items {
+            top -= h
+            (text as NSString).draw(with: NSRect(x: rect.minX + 4, y: top, width: rect.width - 8, height: h),
+                                    options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
+            top -= gap
+        }
+    }
+
     /// Rotates clockwise by `rotationDegrees` (multiple of 90) and encodes as JPEG.
     static func deviceJPEG(_ image: CGImage, rotationDegrees: Int) -> Data {
         let w = image.width, h = image.height

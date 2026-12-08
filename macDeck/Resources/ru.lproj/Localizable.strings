@@ -78,3 +78,37 @@
 "Not uploaded yet." = "Ещё не загружено.";
 "Logo saved to the device." = "Заставка сохранена в устройстве.";
 "Upload failed. Check the connection and try again." = "Не удалось загрузить. Проверьте подключение и попробуйте ещё раз.";
+
+/* Secondary screens */
+"Nothing" = "Ничего";
+"Time" = "Время";
+"Date" = "Дата";
+"Current App" = "Активное приложение";
+"CPU Load" = "Загрузка процессора";
+"Memory Usage" = "Занятая память";
+"Text" = "Текст";
+"CPU" = "ЦП";
+"RAM" = "ОЗУ";
+"Screen %d" = "Экран %d";
+"Shows" = "Показывает";
+"Screens only show information; pressing them does nothing." = "Экраны только показывают информацию, нажатия на них ничего не делают.";
+"Long text is wrapped and shrunk to fit." = "Длинный текст переносится и уменьшается, чтобы поместиться.";
+"The image fills the whole screen." = "Картинка занимает весь экран.";
+"The screen stays dark." = "Экран остаётся тёмным.";
+"Hours and minutes, 24-hour clock." = "Часы и минуты в 24-часовом формате.";
+"Weekday, day and month." = "День недели, число и месяц.";
+"Number and name of the current page." = "Номер и название текущей страницы.";
+"Icon of the app in front." = "Иконка приложения, которое сейчас на переднем плане.";
+"Total processor load, updated every 2 seconds." = "Общая загрузка процессора, обновляется каждые 2 секунды.";
+"Share of memory in use, updated every 2 seconds." = "Доля занятой памяти, обновляется каждые 2 секунды.";
+
+/* Pages bound to apps */
+"Apps…" = "Приложения…";
+"Apps (%d)…" = "Приложения (%d)…";
+"Apps that switch to this page when they come to the front" = "Приложения, при переходе в которые включается эта страница";
+"Switch to this page when one of these apps comes to the front." = "Включать эту страницу, когда одно из этих приложений выходит на передний план.";
+"No apps yet." = "Приложений пока нет.";
+"Add App…" = "Добавить приложение…";
+"Running Apps" = "Запущенные";
+"No other apps running" = "Других запущенных приложений нет";
+"When an app without its own page comes to the front, the previous page returns." = "Когда на передний план выходит приложение без своей страницы, возвращается прежняя страница.";
