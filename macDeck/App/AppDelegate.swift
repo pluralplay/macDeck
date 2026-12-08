@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 openEditor: { [weak self] in self?.showEditor() },
                                 openSettings: { [weak self] in self?.showSettings() })
         device.start()
+        // Ask for Accessibility once, right away; silent when already granted.
+        _ = KeyboardEvents.gate.allow()
         if firstLaunch { showEditor(); store.saveNow() }
     }
 

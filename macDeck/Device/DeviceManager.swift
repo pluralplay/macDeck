@@ -95,9 +95,9 @@ final class DeviceManager: ObservableObject {
         pendingDevice = nil
         state = .connected(name: model.name)
         send([MiraboxProtocol.wake()])
-        keepAlive = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            self?.send([MiraboxProtocol.keepAlive()])
-        }
+        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in self?.send([MiraboxProtocol.keepAlive()]) }
+        RunLoop.main.add(timer, forMode: .common)
+        keepAlive = timer
         onConnect?()
     }
 
@@ -123,6 +123,7 @@ final class DeviceManager: ObservableObject {
 
     private func retryPending() {
         guard current == nil else { return }
+        if Self.isVendorAppRunning { state = .blockedByVendorApp; return }
         if let dev = pendingDevice { open(dev) } else if state == .blockedByVendorApp { state = .disconnected }
     }
 

@@ -1,0 +1,10 @@
+// Shared build settings. Signing defaults to ad-hoc so anyone can build.
+// To sign with your own identity, create Config/Local.xcconfig (gitignored), e.g.:
+//   CODE_SIGN_IDENTITY = Developer ID Application
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   ENABLE_HARDENED_RUNTIME = YES
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = NO
+#include? "Local.xcconfig"

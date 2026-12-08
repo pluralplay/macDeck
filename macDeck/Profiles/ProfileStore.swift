@@ -57,7 +57,8 @@ final class ProfileStore: ObservableObject {
     }
 
     func swapKeys(_ a: KeyPosition, _ b: KeyPosition) {
-        guard a != b else { return }
+        let valid = 0..<KeyPosition.count
+        guard a != b, valid.contains(a.index), valid.contains(b.index) else { return }
         profile.pages[currentPageIndex].keys.swapAt(a.index, b.index)
         save()
     }

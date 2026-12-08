@@ -1,17 +1,40 @@
 import AppKit
 import ApplicationServices
 
-/// Synthesized keyboard input. Hotkeys and text need Accessibility permission.
+/// Asks for Accessibility at most once per launch; afterwards only checks.
+final class AccessibilityGate {
+    private let check: (_ prompt: Bool) -> Bool
+    private var prompted = false
+
+    init(check: @escaping (_ prompt: Bool) -> Bool) { self.check = check }
+
+    /// True when trusted. The first untrusted call shows the system dialog.
+    func allow() -> Bool {
+        if check(false) { return true }
+        if prompted { return false }
+        prompted = true
+        return check(true)
+    }
+}
+
+/// Synthesized keyboard input. All of it needs Accessibility permission.
 enum KeyboardEvents {
-    /// True when trusted; with `prompt`, shows the system dialog once if not.
+    /// True when trusted; with `prompt`, also shows the system dialog.
     @discardableResult
     static func ensureAccessibility(prompt: Bool) -> Bool {
         let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         return AXIsProcessTrustedWithOptions([key: prompt] as CFDictionary)
     }
 
+    static let gate = AccessibilityGate(check: { ensureAccessibility(prompt: $0) })
+
+    /// UTF-16 units grouped per user-visible character, so emoji stay whole.
+    static func typingChunks(_ text: String) -> [[UInt16]] {
+        text.map { Array(String($0).utf16) }
+    }
+
     static func post(_ hotkey: Hotkey) {
-        guard ensureAccessibility(prompt: true) else { return }
+        guard gate.allow() else { return }
         let src = CGEventSource(stateID: .hidSystemState)
         var flags = CGEventFlags()
         let m = hotkey.modifierFlags
@@ -27,9 +50,9 @@ enum KeyboardEvents {
     }
 
     static func type(_ text: String) {
-        guard ensureAccessibility(prompt: true) else { return }
+        guard gate.allow() else { return }
         let src = CGEventSource(stateID: .hidSystemState)
-        for ch in text.utf16.map({ [$0] }) {
+        for ch in typingChunks(text) {
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: src, virtualKey: 0, keyDown: down)
                 e?.keyboardSetUnicodeString(stringLength: ch.count, unicodeString: ch)
@@ -51,6 +74,7 @@ enum KeyboardEvents {
     }
 
     static func media(_ key: MediaKey) {
+        guard gate.allow() else { return }
         let code = nxCode(key)
         for down in [true, false] {
             let flags = NSEvent.ModifierFlags(rawValue: down ? 0xa00 : 0xb00)

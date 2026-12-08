@@ -45,14 +45,12 @@
 "Restart Now" = "Перезапустить";
 "Restart macDeck to apply." = "Перезапустите macDeck, чтобы применить.";
 "Runs with /bin/zsh -lc" = "Запускается через /bin/zsh -lc";
-"SF Symbol (e.g. star.fill)" = "SF Symbol (например, star.fill)";
 "Select a key" = "Выберите кнопку";
 "Settings…" = "Настройки…";
 "Shell Command" = "Shell-команда";
 "Source Code" = "Исходный код";
 "Stream Dock app is using the device" = "Устройство занято приложением Stream Dock";
 "Switch Page" = "Сменить страницу";
-"Symbols…" = "Символы…";
 "System" = "Системный";
 "Terminal" = "Терминал";
 "Test Action" = "Проверить действие";
@@ -64,3 +62,6 @@
 "https://… or /path/to/file" = "https://… или /путь/к/файлу";
 "macDeck Editor" = "Редактор macDeck";
 "macDeck Settings" = "Настройки macDeck";
+"No symbol" = "Без значка";
+"Search symbols" = "Поиск значков";
+"All SF Symbols…" = "Все SF Symbols…";

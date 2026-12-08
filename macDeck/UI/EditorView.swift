@@ -21,6 +21,7 @@ struct EditorView: View {
             Group {
                 if let pos = selected {
                     KeyInspectorView(store: store, position: pos, runAction: runAction)
+                        .id("\(store.currentPage.id)-\(pos.index)")
                 } else {
                     Text(L("Select a key")).foregroundColor(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -62,6 +63,7 @@ private struct PageBar: View {
                 set: { store.renamePage(at: store.currentPageIndex, to: $0) }))
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 240)
+                .id(store.currentPage.id)
             Button(L("Delete Page")) { confirmDelete = true }
                 .disabled(store.profile.pages.count < 2)
                 .alert(L("Delete this page?"), isPresented: $confirmDelete) {
@@ -124,7 +126,7 @@ struct DeviceGridView: View {
             .onDrag { NSItemProvider(object: "\(pos.index)" as NSString) }
             .onDrop(of: ["public.text"], isTargeted: nil) { providers in
                 providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
-                    guard let s = obj as? String, let from = Int(s) else { return }
+                    guard let s = obj as? String, let from = Int(s), (0..<KeyPosition.count).contains(from) else { return }
                     DispatchQueue.main.async {
                         store.swapKeys(KeyPosition(index: from), pos)
                         selected = pos

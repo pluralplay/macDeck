@@ -62,13 +62,9 @@ struct KeyInspectorView: View {
                 Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
                 section(L("Appearance")) {
                     TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
-                    HStack {
-                        TextField(L("SF Symbol (e.g. star.fill)"), text: Binding(
-                            get: { config.wrappedValue.symbol ?? "" },
-                            set: { config.wrappedValue.symbol = $0.isEmpty ? nil : $0 }))
-                            .textFieldStyle(.roundedBorder)
-                        Button(L("Symbols…")) { NSWorkspace.shared.open(URL(string: "https://developer.apple.com/sf-symbols/")!) }
-                    }
+                    SymbolPicker(symbol: Binding(
+                        get: { config.wrappedValue.symbol },
+                        set: { config.wrappedValue.symbol = $0; if $0 != nil { config.wrappedValue.iconFile = nil } }))
                     HStack {
                         Button(L("Choose Image…")) { chooseImage() }
                         if config.wrappedValue.iconFile != nil {
@@ -85,7 +81,7 @@ struct KeyInspectorView: View {
                         ForEach(ActionKind.allCases) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
-                    ActionFields(action: config.action)
+                    ActionFields(action: config.action, onAppChosen: appChosen)
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
                         .disabled(config.wrappedValue.action == .none)
                 }
@@ -112,6 +108,18 @@ struct KeyInspectorView: View {
                 })
     }
 
+    /// Uses the app's own icon and name unless the key already has a custom image or title.
+    private func appChosen(_ path: String) {
+        var c = config.wrappedValue
+        c.action = .openApp(path: path)
+        if c.iconFile == nil, let file = AppIconExporter.export(appPath: path, to: store.iconsDirectory) {
+            c.iconFile = file
+            c.symbol = nil
+        }
+        if c.title.isEmpty { c.title = FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "") }
+        config.wrappedValue = c
+    }
+
     private func chooseImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
@@ -129,6 +137,7 @@ struct KeyInspectorView: View {
 /// Editors for the selected action's parameters.
 private struct ActionFields: View {
     @Binding var action: ActionConfig
+    let onAppChosen: (String) -> Void
 
     var body: some View {
         switch action {
@@ -143,7 +152,7 @@ private struct ActionFields: View {
                     let panel = NSOpenPanel()
                     panel.allowedContentTypes = [.application]
                     panel.directoryURL = URL(fileURLWithPath: "/Applications")
-                    if panel.runModal() == .OK, let url = panel.url { action = .openApp(path: url.path) }
+                    if panel.runModal() == .OK, let url = panel.url { onAppChosen(url.path) }
                 }
             }
         case .openURL(let s):
@@ -166,6 +175,7 @@ private struct ActionFields: View {
             Picker(L("Media Key"), selection: Binding(get: { key }, set: { action = .media($0) })) {
                 ForEach(MediaKey.allCases, id: \.self) { Text($0.title).tag($0) }
             }.labelsHidden()
+            accessibilityNote
         case .page(let target):
             PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
         }

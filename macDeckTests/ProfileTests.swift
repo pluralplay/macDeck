@@ -80,6 +80,14 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(s.key(at: a)?.action, .shell("x"))
     }
 
+    func testSwapKeysIgnoresOutOfRange() {
+        let s = ProfileStore(directory: dir)
+        let before = s.profile
+        s.swapKeys(KeyPosition(index: 42), KeyPosition(index: 0))
+        s.swapKeys(KeyPosition(index: 0), KeyPosition(index: -1))
+        XCTAssertEqual(s.profile, before)
+    }
+
     func testHotkeyDisplayString() {
         let flags: NSEvent.ModifierFlags = [.command, .shift]
         XCTAssertEqual(Hotkey(keyCode: 0, modifiers: flags.rawValue).displayString, "⇧⌘A")
