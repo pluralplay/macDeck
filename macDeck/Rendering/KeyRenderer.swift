@@ -19,12 +19,18 @@ enum KeyRenderer {
 
     static func nsColor(_ c: RGBColor) -> NSColor { NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1) }
 
+    /// Set by the plugin host: the current look of a plugin key (nil draws it like any other key).
+    static var pluginAppearance: ((KeyConfig) -> PluginKeyAppearance?)?
+
     static func image(for config: KeyConfig?, size: Int, iconsDirectory: URL) -> CGImage {
         let ctx = makeContext(size, size)
         let s = CGFloat(size)
         guard let config = config else {
             ctx.setFillColor(NSColor.black.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
             return ctx.makeImage()!
+        }
+        if case .plugin = config.action, let look = pluginAppearance?(config) {
+            return pluginImage(config, look, size: size)
         }
         drawing(ctx) {
             nsColor(config.background).setFill()
@@ -49,6 +55,55 @@ enum KeyRenderer {
             }
         }
         return ctx.makeImage()!
+    }
+
+    /// A plugin key: the plugin's image over the key background, its title, and a brief OK/alert badge.
+    static func pluginImage(_ config: KeyConfig, _ look: PluginKeyAppearance, size: Int) -> CGImage {
+        let ctx = makeContext(size, size)
+        let s = CGFloat(size)
+        let full = CGRect(x: 0, y: 0, width: s, height: s)
+        ctx.setFillColor(nsColor(config.background).cgColor)
+        ctx.fill(full)
+        if let img = look.image {
+            ctx.interpolationQuality = .high
+            ctx.draw(img, in: aspectFill(NSSize(width: img.width, height: img.height), in: full))
+        }
+        drawing(ctx) {
+            if let title = look.title, !title.isEmpty {
+                drawPluginTitle(title, alignment: look.titleAlignment, color: nsColor(config.titleColor), size: s)
+            }
+            if let overlay = look.overlay { drawOverlay(overlay, size: s) }
+        }
+        return ctx.makeImage()!
+    }
+
+    private static func drawPluginTitle(_ text: String, alignment: String, color: NSColor, size s: CGFloat) {
+        let lines = text.components(separatedBy: "\n")
+        let fontSize = lines.map { titleFontSize($0, keySize: s) }.min() ?? 9
+        var attrs = titleAttributes(fontSize, color, wrap: false)
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
+        shadow.shadowBlurRadius = 2
+        shadow.shadowOffset = .zero
+        attrs[.shadow] = shadow
+        let h = (text as NSString).boundingRect(with: NSSize(width: s - 6, height: s), options: [.usesLineFragmentOrigin], attributes: attrs).height
+        let y: CGFloat
+        switch alignment {
+        case "top": y = s - h - s * 0.05
+        case "middle": y = (s - h) / 2
+        default: y = s * 0.05
+        }
+        (text as NSString).draw(with: NSRect(x: 3, y: y, width: s - 6, height: h), options: [.usesLineFragmentOrigin], attributes: attrs)
+    }
+
+    private static func drawOverlay(_ overlay: PluginKeyAppearance.Overlay, size s: CGFloat) {
+        NSColor.black.withAlphaComponent(0.45).setFill()
+        NSRect(x: 0, y: 0, width: s, height: s).fill()
+        let (name, color): (String, NSColor) = overlay == .ok ? ("checkmark.circle.fill", .systemGreen) : ("exclamationmark.triangle.fill", .systemYellow)
+        guard let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: s * 0.45, weight: .bold)) else { return }
+        let img = tinted(sym, color)
+        img.draw(in: aspectFit(img.size, in: NSRect(x: s * 0.2, y: s * 0.2, width: s * 0.6, height: s * 0.6)))
     }
 
     static func screenImage(lines: [String], size: Int) -> CGImage {
