@@ -68,6 +68,14 @@ final class PluginInstaller {
         }
     }
 
+    /// Installs several sources one after another in the background; `completion` gets one result per source.
+    func installAllInBackground(from sources: [URL], completion: @escaping ([Result<PluginManifest, Error>]) -> Void) {
+        queue.async {
+            let results = sources.map { source in Result { try self.install(from: source) } }
+            DispatchQueue.main.async { completion(results) }
+        }
+    }
+
     /// Installs or updates a plugin and returns its manifest at the installed location.
     /// Safe to call from any thread; hooks and the library reload run on the main thread.
     @discardableResult
