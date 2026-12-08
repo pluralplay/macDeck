@@ -65,4 +65,8 @@
 "No symbol" = "Без значка";
 "Search symbols" = "Поиск значков";
 "All SF Symbols…" = "Все SF Symbols…";
-"Leave the title empty to fill the whole key with the image." = "Без подписи картинка займёт всю кнопку.";
+"Picture" = "Картинка";
+"Text and Icon" = "Текст и иконка";
+"The image fills the whole key." = "Картинка занимает всю кнопку.";
+"App icon" = "Иконка приложения";
+"Remove" = "Убрать";

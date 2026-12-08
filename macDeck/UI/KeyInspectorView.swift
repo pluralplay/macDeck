@@ -61,22 +61,40 @@ struct KeyInspectorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
                 section(L("Appearance")) {
-                    TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
-                    SymbolPicker(symbol: Binding(
-                        get: { config.wrappedValue.symbol },
-                        set: { config.wrappedValue.symbol = $0; if $0 != nil { config.wrappedValue.iconFile = nil } }))
-                    HStack {
-                        Button(L("Choose Image…")) { chooseImage() }
-                        if config.wrappedValue.iconFile != nil {
-                            Button(L("Remove Image")) { config.wrappedValue.iconFile = nil }
+                    Picker(L("Appearance"), selection: config.style) {
+                        Text(L("Picture")).tag(KeyStyle.picture)
+                        Text(L("Text and Icon")).tag(KeyStyle.iconAndText)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    switch config.wrappedValue.style {
+                    case .picture:
+                        HStack {
+                            Button(L("Choose Image…")) { if let f = importImage() { config.wrappedValue.pictureFile = f } }
+                            if config.wrappedValue.pictureFile != nil {
+                                Button(L("Remove Image")) { config.wrappedValue.pictureFile = nil }
+                            }
                         }
+                        Text(L("The image fills the whole key.")).font(.caption).foregroundColor(.secondary)
+                        ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+                    case .iconAndText:
+                        TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
+                        SymbolPicker(symbol: Binding(
+                            get: { config.wrappedValue.symbol },
+                            set: { config.wrappedValue.symbol = $0; if $0 != nil { config.wrappedValue.iconFile = nil } }))
+                        if let file = config.wrappedValue.iconFile {
+                            HStack {
+                                if let img = NSImage(contentsOf: store.iconsDirectory.appendingPathComponent(file)) {
+                                    Image(nsImage: img).resizable().frame(width: 20, height: 20)
+                                }
+                                Text(L("App icon"))
+                                Spacer()
+                                Button(L("Remove")) { config.wrappedValue.iconFile = nil }
+                            }
+                        }
+                        ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+                        ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
                     }
-                    if config.wrappedValue.iconFile != nil {
-                        Text(L("Leave the title empty to fill the whole key with the image."))
-                            .font(.caption).foregroundColor(.secondary)
-                    }
-                    ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
-                    ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
                 }
                 section(L("Action")) {
                     Picker(L("Action"), selection: Binding(
@@ -116,7 +134,7 @@ struct KeyInspectorView: View {
     private func appChosen(_ path: String) {
         var c = config.wrappedValue
         c.action = .openApp(path: path)
-        if c.iconFile == nil, let file = AppIconExporter.export(appPath: path, to: store.iconsDirectory) {
+        if c.style == .iconAndText, c.iconFile == nil, let file = AppIconExporter.export(appPath: path, to: store.iconsDirectory) {
             c.iconFile = file
             c.symbol = nil
         }
@@ -124,16 +142,18 @@ struct KeyInspectorView: View {
         config.wrappedValue = c
     }
 
-    private func chooseImage() {
+    /// Copies a user-picked image into the icons directory; returns its file name.
+    private func importImage() -> String? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
         let name = UUID().uuidString + "." + (url.pathExtension.isEmpty ? "png" : url.pathExtension)
         do {
             try FileManager.default.copyItem(at: url, to: store.iconsDirectory.appendingPathComponent(name))
-            config.wrappedValue.iconFile = name
+            return name
         } catch {
-            NSLog("macDeck: cannot copy icon: %@", error.localizedDescription)
+            NSLog("macDeck: cannot copy image: %@", error.localizedDescription)
+            return nil
         }
     }
 }

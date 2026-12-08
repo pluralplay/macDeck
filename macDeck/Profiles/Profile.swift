@@ -9,20 +9,54 @@ struct RGBColor: Codable, Equatable {
     static let white = RGBColor(r: 1, g: 1, b: 1)
 }
 
+/// How a key looks: a full-bleed picture, or an icon with a title.
+enum KeyStyle: String, Codable, CaseIterable {
+    case picture
+    case iconAndText
+}
+
 struct KeyConfig: Codable, Equatable {
+    var style: KeyStyle
     var title: String
-    /// SF Symbol name.
+    /// SF Symbol name (icon-and-text mode).
     var symbol: String?
-    /// File name inside the icons directory.
+    /// Small image inside the icons directory, e.g. an app icon (icon-and-text mode).
     var iconFile: String?
+    /// Full-key image inside the icons directory (picture mode).
+    var pictureFile: String?
     var background: RGBColor = .black
     var titleColor: RGBColor = .white
     var action: ActionConfig
 
-    init(title: String, symbol: String? = nil, iconFile: String? = nil,
-         background: RGBColor = .black, titleColor: RGBColor = .white, action: ActionConfig) {
-        self.title = title; self.symbol = symbol; self.iconFile = iconFile
-        self.background = background; self.titleColor = titleColor; self.action = action
+    init(style: KeyStyle = .iconAndText, title: String, symbol: String? = nil, iconFile: String? = nil,
+         pictureFile: String? = nil, background: RGBColor = .black, titleColor: RGBColor = .white, action: ActionConfig) {
+        self.style = style; self.title = title; self.symbol = symbol; self.iconFile = iconFile
+        self.pictureFile = pictureFile; self.background = background; self.titleColor = titleColor; self.action = action
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case style, title, symbol, iconFile, pictureFile, background, titleColor, action
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        title = try c.decode(String.self, forKey: .title)
+        symbol = try c.decodeIfPresent(String.self, forKey: .symbol)
+        iconFile = try c.decodeIfPresent(String.self, forKey: .iconFile)
+        pictureFile = try c.decodeIfPresent(String.self, forKey: .pictureFile)
+        background = try c.decodeIfPresent(RGBColor.self, forKey: .background) ?? .black
+        titleColor = try c.decodeIfPresent(RGBColor.self, forKey: .titleColor) ?? .white
+        action = try c.decode(ActionConfig.self, forKey: .action)
+        if let s = try c.decodeIfPresent(KeyStyle.self, forKey: .style) {
+            style = s
+        } else if iconFile != nil && title.isEmpty {
+            // Profiles before modes: an image without a title meant a full-key picture.
+            style = .picture
+            pictureFile = iconFile
+            iconFile = nil
+        } else {
+            style = .iconAndText
+        }
     }
 }
 

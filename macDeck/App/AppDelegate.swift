@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Ask for Accessibility once, right away; silent when already granted.
         _ = KeyboardEvents.gate.allow()
         if firstLaunch { showEditor(); store.saveNow() }
+        else if UserDefaults.standard.bool(forKey: "openEditor") { showEditor() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

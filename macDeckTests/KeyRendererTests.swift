@@ -68,11 +68,12 @@ final class KeyRendererTests: XCTestCase {
         try rep.representation(using: .png, properties: [:])!.write(to: icons.appendingPathComponent(name))
     }
 
-    func testImageWithoutTitleFillsWholeKey() throws {
+    func testPictureModeFillsWholeKey() throws {
         let name = "solid-\(UUID().uuidString).png"
         try writeSolidPNG(name, width: 200, height: 100)   // wide image: must be cropped, not letterboxed
         defer { try? FileManager.default.removeItem(at: icons.appendingPathComponent(name)) }
-        let cfg = KeyConfig(title: "", iconFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
+        // Title is set but ignored in picture mode.
+        let cfg = KeyConfig(style: .picture, title: "Ignored", pictureFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
         let img = KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons)
         for (x, y) in [(1, 1), (83, 1), (1, 83), (83, 83), (42, 42)] {
             let (r, _, b) = pixel(img, x, y)
@@ -81,13 +82,21 @@ final class KeyRendererTests: XCTestCase {
         }
     }
 
-    func testImageWithTitleKeepsBackgroundAtCorners() throws {
+    func testIconModeKeepsBackgroundAtCornersEvenWithoutTitle() throws {
         let name = "solid-\(UUID().uuidString).png"
         try writeSolidPNG(name, width: 100, height: 100)
         defer { try? FileManager.default.removeItem(at: icons.appendingPathComponent(name)) }
-        let cfg = KeyConfig(title: "Hi", iconFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
-        let (_, _, b) = pixel(KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons), 1, 1)
-        XCTAssertGreaterThan(b, 200)
+        for title in ["Hi", ""] {
+            let cfg = KeyConfig(style: .iconAndText, title: title, iconFile: name, background: RGBColor(r: 0, g: 0, b: 1), action: .none)
+            let (_, _, b) = pixel(KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons), 1, 1)
+            XCTAssertGreaterThan(b, 200, "title '\(title)'")
+        }
+    }
+
+    func testPictureModeWithoutPictureShowsBackground() {
+        let cfg = KeyConfig(style: .picture, title: "x", background: RGBColor(r: 0, g: 1, b: 0), action: .none)
+        let (_, g, _) = pixel(KeyRenderer.image(for: cfg, size: 85, iconsDirectory: icons), 42, 42)
+        XCTAssertGreaterThan(g, 200)
     }
 
     func testScreenImageSize() {

@@ -29,21 +29,23 @@ enum KeyRenderer {
         drawing(ctx) {
             nsColor(config.background).setFill()
             NSRect(x: 0, y: 0, width: s, height: s).fill()
-
-            let icon = loadIcon(config, iconsDirectory: iconsDirectory, tint: nsColor(config.titleColor), size: s)
-            let hasTitle = !config.title.isEmpty
-            if let (image, isPicture) = icon {
-                if isPicture && !hasTitle {
-                    // A picture with no title covers the whole key.
+            switch config.style {
+            case .picture:
+                if let file = config.pictureFile,
+                   let image = NSImage(contentsOf: iconsDirectory.appendingPathComponent(file)) {
                     image.draw(in: aspectFill(image.size, in: NSRect(x: 0, y: 0, width: s, height: s)))
-                } else {
+                }
+            case .iconAndText:
+                let icon = loadIcon(config, iconsDirectory: iconsDirectory, tint: nsColor(config.titleColor), size: s)
+                let hasTitle = !config.title.isEmpty
+                if let icon = icon {
                     let area = hasTitle ? NSRect(x: s * 0.15, y: s * 0.3, width: s * 0.7, height: s * 0.62)
                                         : NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
-                    image.draw(in: aspectFit(image.size, in: area))
+                    icon.draw(in: aspectFit(icon.size, in: area))
                 }
-            }
-            if hasTitle {
-                drawTitle(config.title, color: nsColor(config.titleColor), size: s, centered: icon == nil)
+                if hasTitle {
+                    drawTitle(config.title, color: nsColor(config.titleColor), size: s, centered: icon == nil)
+                }
             }
         }
         return ctx.makeImage()!
@@ -77,15 +79,15 @@ enum KeyRenderer {
 
     // MARK: - Helpers
 
-    /// The key's picture (`isPicture` = user image file) or tinted symbol.
-    private static func loadIcon(_ c: KeyConfig, iconsDirectory: URL, tint: NSColor, size: CGFloat) -> (NSImage, isPicture: Bool)? {
+    /// The key's icon image (e.g. app icon) or tinted symbol.
+    private static func loadIcon(_ c: KeyConfig, iconsDirectory: URL, tint: NSColor, size: CGFloat) -> NSImage? {
         if let file = c.iconFile, let img = NSImage(contentsOf: iconsDirectory.appendingPathComponent(file)) {
-            return (img, true)
+            return img
         }
         if let name = c.symbol,
            let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: size * 0.4, weight: .semibold)) {
-            return (tinted(sym, tint), false)
+            return tinted(sym, tint)
         }
         return nil
     }

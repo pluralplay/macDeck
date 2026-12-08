@@ -65,4 +65,8 @@
 "No symbol" = "No symbol";
 "Search symbols" = "Search symbols";
 "All SF Symbols…" = "All SF Symbols…";
-"Leave the title empty to fill the whole key with the image." = "Leave the title empty to fill the whole key with the image.";
+"Picture" = "Picture";
+"Text and Icon" = "Text and Icon";
+"The image fills the whole key." = "The image fills the whole key.";
+"App icon" = "App icon";
+"Remove" = "Remove";

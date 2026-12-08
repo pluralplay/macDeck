@@ -24,6 +24,8 @@ final class WindowManager: NSObject, NSWindowDelegate {
         windows[id] = w
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+        // Don't start with a text field focused: a stray keystroke would overwrite it.
+        DispatchQueue.main.async { w.makeFirstResponder(nil) }
     }
 
     func windowWillClose(_ notification: Notification) {

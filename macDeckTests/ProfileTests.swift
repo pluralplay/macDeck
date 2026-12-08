@@ -22,6 +22,29 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Profile.self, from: data), p)
     }
 
+    func decodeKey(_ json: String) throws -> KeyConfig {
+        try JSONDecoder().decode(KeyConfig.self, from: Data(json.utf8))
+    }
+
+    func testLegacyPictureWithoutTitleBecomesPictureMode() throws {
+        let k = try decodeKey(#"{"title":"","iconFile":"a.png","background":{"r":0,"g":0,"b":0},"titleColor":{"r":1,"g":1,"b":1},"action":{"none":{}}}"#)
+        XCTAssertEqual(k.style, .picture)
+        XCTAssertEqual(k.pictureFile, "a.png")
+        XCTAssertNil(k.iconFile)
+    }
+
+    func testLegacyKeyWithTitleStaysIconAndText() throws {
+        let k = try decodeKey(#"{"title":"Hi","iconFile":"a.png","symbol":"star.fill","background":{"r":0,"g":0,"b":0},"titleColor":{"r":1,"g":1,"b":1},"action":{"none":{}}}"#)
+        XCTAssertEqual(k.style, .iconAndText)
+        XCTAssertEqual(k.iconFile, "a.png")
+        XCTAssertNil(k.pictureFile)
+    }
+
+    func testStyleRoundTrips() throws {
+        let k = KeyConfig(style: .picture, title: "t", pictureFile: "p.png", action: .none)
+        XCTAssertEqual(try JSONDecoder().decode(KeyConfig.self, from: JSONEncoder().encode(k)), k)
+    }
+
     func testDefaultProfile() {
         let p = Profile.makeDefault()
         XCTAssertEqual(p.pages.count, 1)
