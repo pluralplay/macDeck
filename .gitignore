@@ -27,3 +27,6 @@ sparkle_private_key*
 
 # Local agent workspace
 .superpowers/
+
+# Local planning notes (not published)
+docs/superpowers/
