@@ -1,0 +1,125 @@
+import AppKit
+import ImageIO
+
+/// Draws key and screen images. `image(...)` output is upright; `deviceJPEG` rotates for the hardware.
+enum KeyRenderer {
+    private static let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+    private static func makeContext(_ w: Int, _ h: Int) -> CGContext {
+        CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    }
+
+    private static func drawing(_ ctx: CGContext, _ body: () -> Void) {
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        body()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    static func nsColor(_ c: RGBColor) -> NSColor { NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1) }
+
+    static func image(for config: KeyConfig?, size: Int, iconsDirectory: URL) -> CGImage {
+        let ctx = makeContext(size, size)
+        let s = CGFloat(size)
+        guard let config = config else {
+            ctx.setFillColor(NSColor.black.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
+            return ctx.makeImage()!
+        }
+        drawing(ctx) {
+            nsColor(config.background).setFill()
+            NSRect(x: 0, y: 0, width: s, height: s).fill()
+
+            let icon = loadIcon(config, iconsDirectory: iconsDirectory, tint: nsColor(config.titleColor), size: s)
+            let hasTitle = !config.title.isEmpty
+            if let icon = icon {
+                let area = hasTitle ? NSRect(x: s * 0.15, y: s * 0.3, width: s * 0.7, height: s * 0.62)
+                                    : NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
+                icon.draw(in: aspectFit(icon.size, in: area))
+            }
+            if hasTitle {
+                drawTitle(config.title, color: nsColor(config.titleColor), size: s, centered: icon == nil)
+            }
+        }
+        return ctx.makeImage()!
+    }
+
+    static func screenImage(lines: [String], size: Int) -> CGImage {
+        let ctx = makeContext(size, size)
+        let s = CGFloat(size)
+        drawing(ctx) {
+            NSColor.black.setFill(); NSRect(x: 0, y: 0, width: s, height: s).fill()
+            drawTitle(lines.joined(separator: "\n"), color: .white, size: s, centered: true, scale: 0.26)
+        }
+        return ctx.makeImage()!
+    }
+
+    /// Rotates clockwise by `rotationDegrees` (multiple of 90) and encodes as JPEG.
+    static func deviceJPEG(_ image: CGImage, rotationDegrees: Int) -> Data {
+        let w = image.width, h = image.height
+        let quarter = ((rotationDegrees / 90) % 4 + 4) % 4
+        let (ow, oh) = quarter % 2 == 0 ? (w, h) : (h, w)
+        let ctx = makeContext(ow, oh)
+        ctx.translateBy(x: CGFloat(ow) / 2, y: CGFloat(oh) / 2)
+        ctx.rotate(by: -CGFloat(quarter) * .pi / 2)
+        ctx.draw(image, in: CGRect(x: -CGFloat(w) / 2, y: -CGFloat(h) / 2, width: CGFloat(w), height: CGFloat(h)))
+        let out = NSMutableData()
+        let dst = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil)!
+        CGImageDestinationAddImage(dst, ctx.makeImage()!, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationFinalize(dst)
+        return out as Data
+    }
+
+    // MARK: - Helpers
+
+    private static func loadIcon(_ c: KeyConfig, iconsDirectory: URL, tint: NSColor, size: CGFloat) -> NSImage? {
+        if let file = c.iconFile, let img = NSImage(contentsOf: iconsDirectory.appendingPathComponent(file)) {
+            return img
+        }
+        if let name = c.symbol,
+           let sym = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: size * 0.4, weight: .semibold)) {
+            return tinted(sym, tint)
+        }
+        return nil
+    }
+
+    private static func tinted(_ image: NSImage, _ color: NSColor) -> NSImage {
+        let out = NSImage(size: image.size)
+        out.lockFocus()
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        color.set()
+        NSRect(origin: .zero, size: image.size).fill(using: .sourceAtop)
+        out.unlockFocus()
+        return out
+    }
+
+    private static func aspectFit(_ size: NSSize, in rect: NSRect) -> NSRect {
+        guard size.width > 0, size.height > 0 else { return rect }
+        let k = min(rect.width / size.width, rect.height / size.height)
+        let w = size.width * k, h = size.height * k
+        return NSRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
+    }
+
+    private static func drawTitle(_ text: String, color: NSColor, size s: CGFloat, centered: Bool, scale: CGFloat = 0.17) {
+        let p = NSMutableParagraphStyle()
+        p.alignment = .center
+        p.lineBreakMode = centered ? .byWordWrapping : .byTruncatingTail
+        let maxW = s - 6
+        var fontSize = s * scale
+        var attrs: [NSAttributedString.Key: Any] = [:]
+        var bounds = NSRect.zero
+        let maxH = centered ? s - 6 : s * 0.3
+        repeat {
+            attrs = [.font: NSFont.systemFont(ofSize: fontSize, weight: .semibold), .foregroundColor: color, .paragraphStyle: p]
+            bounds = (text as NSString).boundingRect(with: NSSize(width: maxW, height: .greatestFiniteMagnitude),
+                                                     options: [.usesLineFragmentOrigin], attributes: attrs)
+            if bounds.height <= maxH && (centered || bounds.height <= fontSize * 1.4) { break }
+            fontSize -= 1
+        } while fontSize > 8
+        let h = min(bounds.height, maxH)
+        let y = centered ? (s - h) / 2 : s * 0.05
+        (text as NSString).draw(with: NSRect(x: 3, y: y, width: maxW, height: h),
+                                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
+    }
+}
