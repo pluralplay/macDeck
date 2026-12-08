@@ -81,6 +81,39 @@ final class ProfileStore: ObservableObject {
         save()
     }
 
+    func pageIndex(id: UUID) -> Int? { profile.pages.firstIndex { $0.id == id } }
+
+    func goTo(pageID: UUID) {
+        if let i = pageIndex(id: pageID) { currentPageIndex = i }
+    }
+
+    /// Makes `bundleID` switch to the page when that app becomes frontmost.
+    func bindApp(_ bundleID: String, toPage id: UUID) {
+        guard let i = pageIndex(id: id), !profile.pages[i].boundApps.contains(bundleID) else { return }
+        profile.pages[i].boundApps.append(bundleID)
+        save()
+    }
+
+    func unbindApp(_ bundleID: String, fromPage id: UUID) {
+        guard let i = pageIndex(id: id) else { return }
+        profile.pages[i].boundApps.removeAll { $0 == bundleID }
+        save()
+    }
+
+    /// Sets what secondary screen `index` shows; missing entries before it become `.none`.
+    func setScreen(_ index: Int, _ widget: ScreenWidget) {
+        guard index >= 0 else { return }
+        var screens = profile.screens
+        while screens.count <= index { screens.append(.none) }
+        screens[index] = widget
+        setScreens(screens)
+    }
+
+    func setScreens(_ screens: [ScreenWidget]) {
+        profile.screens = screens
+        save()
+    }
+
     func setBrightness(_ value: Int) {
         profile.brightness = min(max(value, 0), 100)
         save()
