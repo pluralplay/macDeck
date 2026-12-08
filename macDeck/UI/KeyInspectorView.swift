@@ -67,33 +67,10 @@ struct KeyInspectorView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    switch config.wrappedValue.style {
-                    case .picture:
-                        HStack {
-                            Button(L("Choose Image…")) { if let f = importImage() { config.wrappedValue.pictureFile = f } }
-                            if config.wrappedValue.pictureFile != nil {
-                                Button(L("Remove Image")) { config.wrappedValue.pictureFile = nil }
-                            }
-                        }
-                        Text(L("The image fills the whole key.")).font(.caption).foregroundColor(.secondary)
-                        ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
-                    case .iconAndText:
-                        TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
-                        SymbolPicker(symbol: Binding(
-                            get: { config.wrappedValue.symbol },
-                            set: { config.wrappedValue.symbol = $0; if $0 != nil { config.wrappedValue.iconFile = nil } }))
-                        if let file = config.wrappedValue.iconFile {
-                            HStack {
-                                if let img = NSImage(contentsOf: store.iconsDirectory.appendingPathComponent(file)) {
-                                    Image(nsImage: img).resizable().frame(width: 20, height: 20)
-                                }
-                                Text(L("App icon"))
-                                Spacer()
-                                Button(L("Remove")) { config.wrappedValue.iconFile = nil }
-                            }
-                        }
-                        ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
-                        ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
+                    // Both layouts are always laid out so the section keeps one height when switching.
+                    ZStack(alignment: .topLeading) {
+                        pictureFields.modeVisible(config.wrappedValue.style == .picture)
+                        iconFields.modeVisible(config.wrappedValue.style == .iconAndText)
                     }
                 }
                 section(L("Action")) {
@@ -111,6 +88,41 @@ struct KeyInspectorView: View {
                     .disabled(store.key(at: position) == nil)
             }
             .padding(18)
+        }
+    }
+
+
+    private var pictureFields: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Button(L("Choose Image…")) { if let f = importImage() { config.wrappedValue.pictureFile = f } }
+                if config.wrappedValue.pictureFile != nil {
+                    Button(L("Remove Image")) { config.wrappedValue.pictureFile = nil }
+                }
+            }
+            Text(L("The image fills the whole key.")).font(.caption).foregroundColor(.secondary)
+            ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+        }
+    }
+
+    private var iconFields: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField(L("Title"), text: config.title).textFieldStyle(.roundedBorder)
+            SymbolPicker(symbol: Binding(
+                get: { config.wrappedValue.symbol },
+                set: { config.wrappedValue.symbol = $0; if $0 != nil { config.wrappedValue.iconFile = nil } }))
+            if let file = config.wrappedValue.iconFile {
+                HStack {
+                    if let img = NSImage(contentsOf: store.iconsDirectory.appendingPathComponent(file)) {
+                        Image(nsImage: img).resizable().frame(width: 20, height: 20)
+                    }
+                    Text(L("App icon"))
+                    Spacer()
+                    Button(L("Remove")) { config.wrappedValue.iconFile = nil }
+                }
+            }
+            ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+            ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
         }
     }
 
@@ -155,6 +167,13 @@ struct KeyInspectorView: View {
             NSLog("macDeck: cannot copy image: %@", error.localizedDescription)
             return nil
         }
+    }
+}
+
+private extension View {
+    /// Keeps the view's size in layout but hides it and disables interaction when not visible.
+    func modeVisible(_ visible: Bool) -> some View {
+        opacity(visible ? 1 : 0).allowsHitTesting(visible).accessibilityHidden(!visible)
     }
 }
 
