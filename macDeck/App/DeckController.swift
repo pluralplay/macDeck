@@ -30,6 +30,21 @@ final class DeckController {
         scheduleMinuteTimer()
     }
 
+    /// Redraws plugin keys when plugins change their look and tells plugins about the device.
+    func attach(pluginHost host: PluginHost) {
+        KeyRenderer.pluginAppearance = { [weak host] in host?.keyAppearance(for: $0) }
+        host.onAppearanceChanged = { [weak self] in
+            guard let self = self else { return }
+            self.redrawAll()
+            // The editor's key previews observe the store.
+            self.store.objectWillChange.send()
+        }
+        device.$state.map { if case .connected = $0 { return true } else { return false } }
+            .removeDuplicates()
+            .sink { [weak host] in host?.setDeviceConnected($0) }
+            .store(in: &bag)
+    }
+
     private func deviceConnected() {
         sentKeys.removeAll()
         sentScreens.removeAll()

@@ -55,6 +55,7 @@ struct KeyInspectorView: View {
     @ObservedObject var store: ProfileStore
     let position: KeyPosition
     let runAction: (ActionConfig) -> Void
+    @Environment(\.pluginHost) private var pluginHost
 
     private var config: Binding<KeyConfig> {
         Binding(get: { store.key(at: position) ?? KeyConfig(title: "", action: .none) },
@@ -85,7 +86,16 @@ struct KeyInspectorView: View {
                         ForEach(ActionKind.builtIn + (ActionKind(config.wrappedValue.action) == .plugin ? [.plugin] : [])) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
+                    if let host = pluginHost {
+                        PluginActionMenu(library: host.library) { plugin, action in
+                            config.wrappedValue = PluginActionMenu.keyConfig(from: config.wrappedValue, plugin: plugin, action: action,
+                                                                             iconsDirectory: store.iconsDirectory)
+                        }
+                    }
                     ActionFields(action: config.action, onAppChosen: appChosen)
+                    if let host = pluginHost, case .plugin(let ref) = config.wrappedValue.action {
+                        PluginActionPanel(host: host, ref: ref)
+                    }
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
                         .disabled(config.wrappedValue.action == .none)
                 }
@@ -226,8 +236,8 @@ private struct ActionFields: View {
             accessibilityNote
         case .page(let target):
             PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
-        case .plugin(let ref):
-            Text(ref.actionUUID).font(.caption).foregroundColor(.secondary)
+        case .plugin:
+            EmptyView()
         }
     }
 
