@@ -1,17 +1,24 @@
 import SwiftUI
 
-/// Main editor: page bar, device grid, key inspector.
+/// What the editor's inspector shows: a key or a secondary screen.
+enum EditorSelection: Hashable {
+    case key(KeyPosition)
+    case screen(Int)
+}
+
+/// Main editor: page bar, device grid, key or screen inspector.
 struct EditorView: View {
     @ObservedObject var store: ProfileStore
     @ObservedObject var device: DeviceManager
+    let screens: ScreenDataSource
     let runAction: (ActionConfig) -> Void
-    @State private var selected: KeyPosition? = KeyPosition(row: 0, col: 0)
+    @State private var selected: EditorSelection? = .key(KeyPosition(row: 0, col: 0))
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 PageBar(store: store)
-                DeviceGridView(store: store, selected: $selected)
+                DeviceGridView(store: store, screens: screens, selected: $selected)
                 Spacer(minLength: 0)
                 Text(statusText).font(.footnote).foregroundColor(.secondary)
             }
@@ -19,10 +26,14 @@ struct EditorView: View {
             .frame(minWidth: 560)
             Divider()
             Group {
-                if let pos = selected {
+                switch selected {
+                case .key(let pos):
                     KeyInspectorView(store: store, position: pos, runAction: runAction)
                         .id("\(store.currentPage.id)-\(pos.index)")
-                } else {
+                case .screen(let i):
+                    ScreenInspectorView(store: store, index: i)
+                        .id("screen-\(i)")
+                case nil:
                     Text(L("Select a key")).foregroundColor(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -43,6 +54,7 @@ struct EditorView: View {
 private struct PageBar: View {
     @ObservedObject var store: ProfileStore
     @State private var confirmDelete = false
+    @State private var showApps = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -64,6 +76,11 @@ private struct PageBar: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 240)
                 .id(store.currentPage.id)
+            Button(appsTitle) { showApps = true }
+                .help(L("Apps that switch to this page when they come to the front"))
+                .popover(isPresented: $showApps, arrowEdge: .bottom) {
+                    PageAppsView(store: store, pageID: store.currentPage.id)
+                }
             Button(L("Delete Page")) { confirmDelete = true }
                 .disabled(store.profile.pages.count < 2)
                 .alert(L("Delete this page?"), isPresented: $confirmDelete) {
@@ -71,6 +88,11 @@ private struct PageBar: View {
                     Button(L("Cancel"), role: .cancel) {}
                 }
         }
+    }
+
+    private var appsTitle: String {
+        let n = store.currentPage.boundApps.count
+        return n == 0 ? L("Apps…") : String(format: L("Apps (%d)…"), n)
     }
 }
 
@@ -88,7 +110,9 @@ private struct PageButtonStyle: ButtonStyle {
 /// The 5×3 keys plus the three display-only screens, laid out like the hardware.
 struct DeviceGridView: View {
     @ObservedObject var store: ProfileStore
-    @Binding var selected: KeyPosition?
+    /// Not observed here: only the screen column redraws on clock and stats ticks.
+    let screens: ScreenDataSource
+    @Binding var selected: EditorSelection?
     private let tile: CGFloat = 76
 
     var body: some View {
@@ -102,14 +126,7 @@ struct DeviceGridView: View {
                     }
                 }
             }
-            VStack(spacing: 10) {
-                ForEach(Array(DeckController.screenLines(store: store).enumerated()), id: \.offset) { _, lines in
-                    Image(nsImage: NSImage(cgImage: KeyRenderer.screenImage(lines: lines, size: 80), size: NSSize(width: tile * 0.8, height: tile * 0.8)))
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .frame(width: tile, height: tile)
-                        .help(L("Display-only screen"))
-                }
-            }
+            ScreenColumn(store: store, screens: screens, selected: $selected, tile: tile)
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.1)))
@@ -119,20 +136,50 @@ struct DeviceGridView: View {
         let img = KeyRenderer.image(for: store.key(at: pos), size: 85, iconsDirectory: store.iconsDirectory)
         return Image(nsImage: NSImage(cgImage: img, size: NSSize(width: tile, height: tile)))
             .clipShape(RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected == pos ? Color.accentColor : Color.white.opacity(0.12),
-                                                              lineWidth: selected == pos ? 3 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected == .key(pos) ? Color.accentColor : Color.white.opacity(0.12),
+                                                              lineWidth: selected == .key(pos) ? 3 : 1))
             .contentShape(Rectangle())
-            .onTapGesture { selected = pos }
+            .onTapGesture { selected = .key(pos) }
             .onDrag { NSItemProvider(object: "\(pos.index)" as NSString) }
             .onDrop(of: ["public.text"], isTargeted: nil) { providers in
                 providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
                     guard let s = obj as? String, let from = Int(s), (0..<KeyPosition.count).contains(from) else { return }
                     DispatchQueue.main.async {
                         store.swapKeys(KeyPosition(index: from), pos)
-                        selected = pos
+                        selected = .key(pos)
                     }
                 }
                 return true
             }
+    }
+}
+
+/// Previews of the display-only screens, selectable to edit what they show.
+private struct ScreenColumn: View {
+    @ObservedObject var store: ProfileStore
+    @ObservedObject var screens: ScreenDataSource
+    @Binding var selected: EditorSelection?
+    let tile: CGFloat
+
+    var body: some View {
+        let model = DeviceModel.streamDock293S
+        VStack(spacing: 10) {
+            ForEach(Array(screens.contents(screenCount: model.screenCount).enumerated()), id: \.offset) { i, content in
+                screenTile(i, content, size: model.screenImageSize)
+            }
+        }
+    }
+
+    private func screenTile(_ index: Int, _ content: ScreenContent, size: Int) -> some View {
+        let side = tile * 0.8
+        let isSelected = selected == .screen(index)
+        return Image(nsImage: NSImage(cgImage: KeyRenderer.screenImage(content, size: size), size: NSSize(width: side, height: side)))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(isSelected ? Color.accentColor : Color.white.opacity(0.12),
+                                                              lineWidth: isSelected ? 3 : 1))
+            .frame(width: tile, height: tile)
+            .contentShape(Rectangle())
+            .onTapGesture { selected = .screen(index) }
+            .help(L("Display-only screen"))
     }
 }
