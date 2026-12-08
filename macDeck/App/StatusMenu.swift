@@ -8,13 +8,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let store: ProfileStore
     private let openEditor: () -> Void
     private let openSettings: () -> Void
+    private let openPlugins: () -> Void
     private var bag = Set<AnyCancellable>()
 
-    init(device: DeviceManager, store: ProfileStore, openEditor: @escaping () -> Void, openSettings: @escaping () -> Void) {
+    init(device: DeviceManager, store: ProfileStore, openEditor: @escaping () -> Void, openSettings: @escaping () -> Void,
+         openPlugins: @escaping () -> Void = {}) {
         self.device = device
         self.store = store
         self.openEditor = openEditor
         self.openSettings = openSettings
+        self.openPlugins = openPlugins
         super.init()
         let menu = NSMenu()
         menu.delegate = self
@@ -47,6 +50,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(item(L("Open Editor…"), #selector(editor), key: "e"))
+        menu.addItem(item(L("Plugins…"), #selector(plugins)))
 
         let pages = NSMenuItem(title: L("Pages"), action: nil, keyEquivalent: "")
         let pagesMenu = NSMenu()
@@ -85,6 +89,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func quitVendor() { DeviceManager.quitVendorApp() }
     @objc private func editor() { openEditor() }
     @objc private func settings() { openSettings() }
+    @objc private func plugins() { openPlugins() }
     @objc private func goToPage(_ sender: NSMenuItem) { store.goTo(.index(sender.tag)) }
     @objc private func setBrightness(_ sender: NSMenuItem) { store.setBrightness(sender.tag) }
     @objc private func quit() { NSApp.terminate(nil) }

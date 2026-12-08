@@ -35,6 +35,17 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "© 2026 pluralplay. GPL-3.0."
         NSAppleEventsUsageDescription: "macDeck sends keystrokes and media keys for your key actions."
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Stream Deck Plugin
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            LSItemContentTypes: [com.elgato.streamdeck.plugin]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.elgato.streamdeck.plugin
+            UTTypeDescription: Stream Deck Plugin
+            UTTypeConformsTo: [public.data, public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [streamDeckPlugin]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.pluralplay.macdeck
