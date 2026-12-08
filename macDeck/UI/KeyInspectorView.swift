@@ -94,6 +94,7 @@ struct KeyInspectorView: View {
             }
             .padding(18)
         }
+        .onDisappear { ColorPanelController.shared.detach() }
     }
 
 
@@ -106,7 +107,7 @@ struct KeyInspectorView: View {
                 }
             }
             Text(L("The image fills the whole key.")).font(.caption).foregroundColor(.secondary)
-            ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
+            ColorSwatch(title: L("Background"), color: config.background)
         }
     }
 
@@ -126,8 +127,8 @@ struct KeyInspectorView: View {
                     Button(L("Remove")) { config.wrappedValue.iconFile = nil }
                 }
             }
-            ColorPicker(L("Background"), selection: color(\.background), supportsOpacity: false)
-            ColorPicker(L("Text and symbol"), selection: color(\.titleColor), supportsOpacity: false)
+            ColorSwatch(title: L("Background"), color: config.background)
+            ColorSwatch(title: L("Text and symbol"), color: config.titleColor)
         }
     }
 
@@ -137,14 +138,6 @@ struct KeyInspectorView: View {
             Text(title).font(.subheadline).foregroundColor(.secondary)
             content()
         }
-    }
-
-    private func color(_ path: WritableKeyPath<KeyConfig, RGBColor>) -> Binding<Color> {
-        Binding(get: { Color(nsColor: KeyRenderer.nsColor(config.wrappedValue[keyPath: path])) },
-                set: { c in
-                    guard let ns = NSColor(c).usingColorSpace(.sRGB) else { return }
-                    config.wrappedValue[keyPath: path] = RGBColor(r: Double(ns.redComponent), g: Double(ns.greenComponent), b: Double(ns.blueComponent))
-                })
     }
 
     /// Uses the app's own icon and name unless the key already has a custom image or title.
