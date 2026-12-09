@@ -33,6 +33,8 @@ final class ActionPaletteTests: XCTestCase {
         let groups = ActionPalette.groups(plugins: library.plugins)
         let weather = groups.first { $0.id == "plugin.com.test.weather" }
         XCTAssertEqual(weather?.title, "Weather")
+        XCTAssertEqual(weather?.isPlugin, true)
+        XCTAssertTrue(groups.filter { $0.id.hasPrefix("builtin.") }.allSatisfy { !$0.isPlugin })
         XCTAssertEqual(weather?.entries.map(\.item), [.plugin(pluginUUID: "com.test.weather", actionUUID: "com.test.weather.now")])
     }
 

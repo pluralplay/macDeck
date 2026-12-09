@@ -48,6 +48,7 @@ struct ActionPaletteView: View {
                     .font(.caption2.weight(.bold)).foregroundColor(.secondary).frame(width: 10)
                 icon(symbol: g.symbol, image: g.image, size: 16)
                 Text(g.title).font(.callout.weight(.semibold)).lineLimit(1)
+                if g.isPlugin { PluginBadge() }
                 Spacer()
             }
             .contentShape(Rectangle())
@@ -84,5 +85,18 @@ struct ActionPaletteView: View {
                 .foregroundColor(.accentColor)
                 .frame(width: size, height: size)
         }
+    }
+}
+
+/// Small "Plugin" tag next to a plugin's name.
+struct PluginBadge: View {
+    var body: some View {
+        Text(L("Plugin"))
+            .font(.caption2.weight(.semibold))
+            .foregroundColor(.accentColor)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+            .fixedSize()
     }
 }

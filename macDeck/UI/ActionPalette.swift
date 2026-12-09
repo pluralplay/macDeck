@@ -56,6 +56,7 @@ struct PaletteGroup: Identifiable, Equatable {
     let symbol: String?
     let image: URL?
     let entries: [PaletteEntry]
+    var isPlugin: Bool { id.hasPrefix("plugin.") }
 }
 
 /// The editor's list of actions: built-ins first, then one group per installed plugin.
