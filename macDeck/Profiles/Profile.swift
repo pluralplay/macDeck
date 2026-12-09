@@ -13,6 +13,8 @@ struct RGBColor: Codable, Equatable {
 enum KeyStyle: String, Codable, CaseIterable {
     case picture
     case iconAndText
+    /// The key's look and behaviour come from a plugin action.
+    case plugin
 }
 
 struct KeyConfig: Codable, Equatable {
@@ -57,6 +59,18 @@ struct KeyConfig: Codable, Equatable {
         } else {
             style = .iconAndText
         }
+        // Plugin keys saved before the plugin mode existed.
+        if case .plugin = action { style = .plugin }
+    }
+
+    /// The key in another appearance mode. Plugin mode and the built-in actions exclude each other,
+    /// so crossing that line drops the action (a plugin no longer placed anywhere stops).
+    func switching(to newStyle: KeyStyle) -> KeyConfig {
+        var c = self
+        let wasPlugin = style == .plugin
+        c.style = newStyle
+        if (newStyle == .plugin) != wasPlugin { c.action = .none }
+        return c
     }
 }
 

@@ -33,7 +33,7 @@ struct PluginActionMenu: View {
     var body: some View {
         let lang = PluginLanguage.current
         let groups = Self.pickable(library.plugins)
-        Menu(L("Plugin Actions")) {
+        Menu(L("Choose Plugin Action…")) {
             ForEach(groups, id: \.0.uuid) { plugin, actions in
                 Menu(plugin.localizedName(language: lang)) {
                     ForEach(actions) { action in
@@ -51,7 +51,7 @@ struct PluginActionMenu: View {
         var c = current
         c.action = .plugin(PluginActionRef(pluginUUID: plugin.uuid, actionUUID: action.uuid, context: UUID().uuidString,
                                            settings: action.defaultSettings, state: 0))
-        c.style = .iconAndText
+        c.style = .plugin
         c.title = ""
         c.symbol = nil
         c.iconFile = nil

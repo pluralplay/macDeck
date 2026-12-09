@@ -52,6 +52,12 @@ enum KeyRenderer {
                 if hasTitle {
                     drawTitle(config.title, color: nsColor(config.titleColor), size: s, centered: icon == nil)
                 }
+            case .plugin:
+                // Until the plugin draws: the action's own icon, if any.
+                if let file = config.iconFile,
+                   let icon = NSImage(contentsOf: iconsDirectory.appendingPathComponent(file)) {
+                    icon.draw(in: aspectFit(icon.size, in: NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)))
+                }
             }
         }
         return ctx.makeImage()!

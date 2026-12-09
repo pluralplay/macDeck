@@ -45,6 +45,7 @@ final class PluginEditorTests: XCTestCase {
         XCTAssertEqual(ra.actionUUID, "com.test.pick.shown")
         XCTAssertEqual(ra.settings, .object(["mode": .string("a")]))
         XCTAssertNotEqual(ra.context, rb.context)
+        XCTAssertEqual(a.style, .plugin)
         XCTAssertEqual(a.title, "", "plugin titles show through")
         XCTAssertNil(a.symbol)
         let icon = try XCTUnwrap(a.iconFile)

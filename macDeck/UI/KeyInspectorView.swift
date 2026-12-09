@@ -62,40 +62,17 @@ struct KeyInspectorView: View {
                 set: { store.update(key: position, $0) })
     }
 
+    private var isPlugin: Bool { config.wrappedValue.style == .plugin }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
-                section(L("Appearance")) {
-                    Picker(L("Appearance"), selection: config.style) {
-                        Text(L("Picture")).tag(KeyStyle.picture)
-                        Text(L("Text and Icon")).tag(KeyStyle.iconAndText)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    // Both layouts are always laid out so the section keeps one height when switching.
-                    ZStack(alignment: .topLeading) {
-                        pictureFields.modeVisible(config.wrappedValue.style == .picture)
-                        iconFields.modeVisible(config.wrappedValue.style == .iconAndText)
-                    }
+                inspectorSection(L("Appearance")) {
+                    KeyAppearanceEditor(store: store, position: position)
                 }
-                section(L("Action")) {
-                    Picker(L("Action"), selection: Binding(
-                        get: { ActionKind(config.wrappedValue.action) },
-                        set: { k in if k != ActionKind(config.wrappedValue.action) { config.wrappedValue.action = k.defaultAction } })) {
-                        ForEach(ActionKind.builtIn + (ActionKind(config.wrappedValue.action) == .plugin ? [.plugin] : [])) { Text($0.title).tag($0) }
-                    }
-                    .labelsHidden()
-                    if let host = pluginHost {
-                        PluginActionMenu(library: host.library) { plugin, action in
-                            config.wrappedValue = PluginActionMenu.keyConfig(from: config.wrappedValue, plugin: plugin, action: action,
-                                                                             iconsDirectory: store.iconsDirectory)
-                        }
-                    }
-                    ActionFields(action: config.action, onAppChosen: appChosen)
-                    if let host = pluginHost, case .plugin(let ref) = config.wrappedValue.action {
-                        PluginActionPanel(host: host, ref: ref)
-                    }
+                inspectorSection(isPlugin ? L("Plugin Settings") : L("Action")) {
+                    if isPlugin { pluginSettings } else { builtInAction }
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
                         .disabled(config.wrappedValue.action == .none)
                 }
@@ -107,6 +84,75 @@ struct KeyInspectorView: View {
         .onDisappear { ColorPanelController.shared.detach() }
     }
 
+    @ViewBuilder private var builtInAction: some View {
+        Picker(L("Action"), selection: Binding(
+            get: { ActionKind(config.wrappedValue.action) },
+            set: { k in if k != ActionKind(config.wrappedValue.action) { config.wrappedValue.action = k.defaultAction } })) {
+            ForEach(ActionKind.builtIn) { Text($0.title).tag($0) }
+        }
+        .labelsHidden()
+        ActionFields(action: config.action, onAppChosen: appChosen)
+    }
+
+    @ViewBuilder private var pluginSettings: some View {
+        if let host = pluginHost, case .plugin(let ref) = config.wrappedValue.action {
+            PluginActionPanel(host: host, ref: ref)
+        } else {
+            Text(L("Choose a plugin action above.")).font(.caption).foregroundColor(.secondary)
+        }
+    }
+
+    /// Uses the app's own icon and name unless the key already has a custom image or title.
+    private func appChosen(_ path: String) {
+        var c = config.wrappedValue
+        c.action = .openApp(path: path)
+        if c.style == .iconAndText, c.iconFile == nil, let file = AppIconExporter.export(appPath: path, to: store.iconsDirectory) {
+            c.iconFile = file
+            c.symbol = nil
+        }
+        if c.title.isEmpty { c.title = FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "") }
+        config.wrappedValue = c
+    }
+}
+
+@ViewBuilder
+private func inspectorSection<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+        Text(title).font(.subheadline).foregroundColor(.secondary)
+        content()
+    }
+}
+
+/// The appearance mode switch (Picture / Text and Icon / Plugin) and that mode's fields.
+struct KeyAppearanceEditor: View {
+    @ObservedObject var store: ProfileStore
+    let position: KeyPosition
+    @Environment(\.pluginHost) private var pluginHost
+
+    private var config: Binding<KeyConfig> {
+        Binding(get: { store.key(at: position) ?? KeyConfig(title: "", action: .none) },
+                set: { store.update(key: position, $0) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker(L("Appearance"), selection: Binding(
+                get: { config.wrappedValue.style },
+                set: { config.wrappedValue = config.wrappedValue.switching(to: $0) })) {
+                Text(L("Picture")).tag(KeyStyle.picture)
+                Text(L("Text and Icon")).tag(KeyStyle.iconAndText)
+                Text(L("Plugin")).tag(KeyStyle.plugin)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            // All layouts are always laid out so the block keeps one height when switching.
+            ZStack(alignment: .topLeading) {
+                pictureFields.modeVisible(config.wrappedValue.style == .picture)
+                iconFields.modeVisible(config.wrappedValue.style == .iconAndText)
+                pluginFields.modeVisible(config.wrappedValue.style == .plugin)
+            }
+        }
+    }
 
     private var pictureFields: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -142,24 +188,20 @@ struct KeyInspectorView: View {
         }
     }
 
-    @ViewBuilder
-    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+    private var pluginFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline).foregroundColor(.secondary)
-            content()
+            if let host = pluginHost {
+                PluginActionMenu(library: host.library) { plugin, action in
+                    config.wrappedValue = PluginActionMenu.keyConfig(from: config.wrappedValue, plugin: plugin, action: action,
+                                                                     iconsDirectory: store.iconsDirectory)
+                }
+            } else {
+                Text(L("No plugins installed")).foregroundColor(.secondary)
+            }
+            Text(L("The plugin draws the picture and the title.")).font(.caption).foregroundColor(.secondary)
+            ColorSwatch(title: L("Background"), color: config.background)
+            ColorSwatch(title: L("Title"), color: config.titleColor)
         }
-    }
-
-    /// Uses the app's own icon and name unless the key already has a custom image or title.
-    private func appChosen(_ path: String) {
-        var c = config.wrappedValue
-        c.action = .openApp(path: path)
-        if c.style == .iconAndText, c.iconFile == nil, let file = AppIconExporter.export(appPath: path, to: store.iconsDirectory) {
-            c.iconFile = file
-            c.symbol = nil
-        }
-        if c.title.isEmpty { c.title = FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "") }
-        config.wrappedValue = c
     }
 
     /// Copies a user-picked image into the icons directory; returns its file name.

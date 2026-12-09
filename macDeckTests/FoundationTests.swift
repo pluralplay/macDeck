@@ -37,7 +37,7 @@ final class FoundationTests: XCTestCase {
         var p = Profile.makeDefault()
         p.screens = [.text("Hi"), .picture(file: "a.png"), .cpu]
         p.pages[0].boundApps = ["com.apple.Safari"]
-        p.pages[0].keys[0] = KeyConfig(title: "", action: .plugin(PluginActionRef(
+        p.pages[0].keys[0] = KeyConfig(style: .plugin, title: "", action: .plugin(PluginActionRef(
             pluginUUID: "com.x.sdPlugin", actionUUID: "com.x.act", context: "ctx-1", settings: .object(["k": .string("v")]))))
         XCTAssertEqual(try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(p)), p)
     }

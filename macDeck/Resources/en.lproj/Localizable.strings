@@ -188,3 +188,8 @@
 "Failed: %@" = "Failed: %@";
 "Not running" = "Not running";
 "OK" = "OK";
+"Plugin" = "Plugin";
+"Plugin Settings" = "Plugin Settings";
+"Choose a plugin action above." = "Choose a plugin action above.";
+"The plugin draws the picture and the title." = "The plugin draws the picture and the title.";
+"Choose Plugin Action…" = "Choose Plugin Action…";

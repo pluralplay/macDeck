@@ -188,3 +188,8 @@
 "Failed: %@" = "Ошибка: %@";
 "Not running" = "Не запущен";
 "OK" = "OK";
+"Plugin" = "Плагин";
+"Plugin Settings" = "Настройки плагина";
+"Choose a plugin action above." = "Выберите действие плагина выше.";
+"The plugin draws the picture and the title." = "Картинку и подпись рисует плагин.";
+"Choose Plugin Action…" = "Выбрать действие плагина…";
