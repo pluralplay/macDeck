@@ -21,6 +21,9 @@ targets:
     platform: macOS
     sources:
       - path: macDeck
+      - path: Plugins
+        type: folder
+        buildPhase: resources
     info:
       path: macDeck/Resources/Info.plist
       properties:

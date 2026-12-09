@@ -88,6 +88,24 @@ final class PluginsModel: ObservableObject {
     }
 
     func install(_ entry: PluginCatalog.Entry) {
+        if let folder = PluginCatalog.bundledFolder(for: entry) {
+            guard downloads[entry.uuid] == nil else { return }
+            downloads[entry.uuid] = Progress(done: 0, total: 0)
+            message = nil
+            installer.installInBackground(from: folder) { [weak self] result in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.downloads[entry.uuid] = nil
+                    switch result {
+                    case .success(let m):
+                        self.message = Message(text: String(format: L("Installed “%@” %@."), m.localizedName(language: Self.language), m.version), isError: false)
+                    case .failure(let error):
+                        self.message = Message(text: String(format: L("%@: %@"), entry.name, error.localizedDescription), isError: true)
+                    }
+                }
+            }
+            return
+        }
         guard let downloader = downloader, downloads[entry.uuid] == nil else { return }
         downloads[entry.uuid] = Progress(done: 0, total: 0)
         message = nil

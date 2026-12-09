@@ -11,7 +11,8 @@
       "description": {
         "en": "Counts key presses and shows the number on the key.",
         "ru": "Считает нажатия и показывает число на кнопке."
-      }
+      },
+      "bundled": "com.mirabox.counter.sdPlugin"
     },
     {
       "uuid": "com.httprequest.streamdock",
@@ -22,7 +23,8 @@
       "description": {
         "en": "Sends an HTTP GET or POST request to any URL.",
         "ru": "Отправляет HTTP-запрос GET или POST на любой адрес."
-      }
+      },
+      "bundled": "com.httprequest.streamdock.sdPlugin"
     },
     {
       "uuid": "com.mirabox.streamdock.weather",
@@ -33,7 +35,8 @@
       "description": {
         "en": "Shows the current weather for a city.",
         "ru": "Показывает текущую погоду в выбранном городе."
-      }
+      },
+      "bundled": "com.mirabox.streamdock.weather.sdPlugin"
     },
     {
       "uuid": "com.mirabox.streamdock.spotify",
@@ -44,7 +47,8 @@
       "description": {
         "en": "Controls Spotify playback and shows the current track.",
         "ru": "Управляет воспроизведением Spotify и показывает текущий трек."
-      }
+      },
+      "bundled": "com.mirabox.streamdock.spotify.sdPlugin"
     },
     {
       "uuid": "com.mirabox.streamdock.speedTest",
@@ -69,7 +73,8 @@
       "description": {
         "en": "Shows the status and player count of a Minecraft server.",
         "ru": "Показывает состояние и число игроков сервера Minecraft."
-      }
+      },
+      "bundled": "com.mirabox.streamdock.minecraftstats.sdPlugin"
     },
     {
       "uuid": "com.mirabox.streamdock.twitch_live_streaming",
@@ -80,7 +85,8 @@
       "description": {
         "en": "Chat modes, markers, clips and other Twitch stream controls.",
         "ru": "Режимы чата, маркеры, клипы и другое управление трансляцией Twitch."
-      }
+      },
+      "bundled": "com.mirabox.streamdock.twitch_live_streaming.sdPlugin"
     },
     {
       "uuid": "com.local.streamdock.layoutviewer",
@@ -91,7 +97,8 @@
       "description": {
         "en": "Example: shows each key's row and column.",
         "ru": "Пример: показывает строку и столбец каждой кнопки."
-      }
+      },
+      "bundled": "com.local.streamdock.layoutviewer.sdPlugin"
     },
     {
       "uuid": "com.mirabox.streamdock.switchAudio",

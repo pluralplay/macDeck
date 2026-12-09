@@ -15,15 +15,17 @@ struct PluginCatalog: Decodable {
         var descriptions: [String: String]
         /// Path prefixes (relative to `path`) that are not downloaded, e.g. Windows-only binaries.
         var exclude: [String] = []
+        /// Folder name under the app's `Plugins` resources when the plugin ships with macDeck (no download).
+        var bundled: String?
 
         var id: String { uuid }
 
-        enum CodingKeys: String, CodingKey { case uuid, name, version, path, runtime, descriptions = "description", exclude }
+        enum CodingKeys: String, CodingKey { case uuid, name, version, path, runtime, descriptions = "description", exclude, bundled }
 
         init(uuid: String, name: String, version: String, path: String, runtime: Runtime,
-             descriptions: [String: String], exclude: [String] = []) {
+             descriptions: [String: String], exclude: [String] = [], bundled: String? = nil) {
             self.uuid = uuid; self.name = name; self.version = version; self.path = path
-            self.runtime = runtime; self.descriptions = descriptions; self.exclude = exclude
+            self.runtime = runtime; self.descriptions = descriptions; self.exclude = exclude; self.bundled = bundled
         }
 
         init(from decoder: Decoder) throws {
@@ -35,6 +37,7 @@ struct PluginCatalog: Decodable {
             runtime = try c.decode(Runtime.self, forKey: .runtime)
             descriptions = try c.decode([String: String].self, forKey: .descriptions)
             exclude = try c.decodeIfPresent([String].self, forKey: .exclude) ?? []
+            bundled = try c.decodeIfPresent(String.self, forKey: .bundled)
         }
 
         func description(language: String) -> String {
@@ -51,6 +54,14 @@ struct PluginCatalog: Decodable {
     var repository: String
     var branch: String
     var plugins: [Entry]
+
+    /// The plugin folder shipped inside the app, if this entry is bundled.
+    static func bundledFolder(for entry: Entry, in bundle: Bundle = .main) -> URL? {
+        guard let name = entry.bundled, !name.contains("/"), !name.hasPrefix("."),
+              let folder = bundle.resourceURL?.appendingPathComponent("Plugins/\(name)", isDirectory: true),
+              FileManager.default.fileExists(atPath: folder.appendingPathComponent("manifest.json").path) else { return nil }
+        return folder
+    }
 
     static func bundled(_ bundle: Bundle = .main) throws -> PluginCatalog {
         guard let url = bundle.url(forResource: "PluginCatalog", withExtension: "json") else {
