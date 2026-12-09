@@ -69,8 +69,8 @@ jobs:
           name="macDeck-${{ steps.version.outputs.version }}"
           [[ "$GITHUB_REF" == refs/tags/v* ]] || name="$name-${{ steps.version.outputs.sha }}"
           mkdir -p dist
-          scripts/make-dmg.sh build/arm64/Build/Products/Release/macDeck.app "dist/$name-apple-silicon.dmg"
-          scripts/make-dmg.sh build/x86_64/Build/Products/Release/macDeck.app "dist/$name-intel.dmg"
+          Scripts/make-dmg.sh build/arm64/Build/Products/Release/macDeck.app "dist/$name-apple-silicon.dmg"
+          Scripts/make-dmg.sh build/x86_64/Build/Products/Release/macDeck.app "dist/$name-intel.dmg"
           (cd dist && shasum -a 256 *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "name=$name" >> "$GITHUB_OUTPUT"
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Usage: scripts/make-dmg.sh path/to/macDeck.app out.dmg
+# Usage: Scripts/make-dmg.sh path/to/macDeck.app out.dmg
 # Builds a compressed disk image with the app and a link to /Applications.
 set -euo pipefail
 app="$1"; out="$2"
