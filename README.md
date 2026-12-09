@@ -61,7 +61,7 @@ Writing your own plugin, or wondering how to install one? See the **[plugin guid
 
 ## Download
 
-Ready builds are on the [Releases](https://github.com/pluralplay/macDeck/releases) page; the latest build of `main` is under [Actions → Build](https://github.com/pluralplay/macDeck/actions/workflows/build.yml) (sign in to GitHub, open a run, download the artifact). One universal app for Apple Silicon and Intel.
+Download `macDeck-<version>.zip` from the **[latest release](https://github.com/pluralplay/macDeck/releases/latest)** and unzip it. One app for both Apple Silicon and Intel Macs.
 
 The builds are **not signed with an Apple Developer ID yet**, so macOS will refuse to open the app the first time. Move `macDeck.app` to Applications, then either:
 

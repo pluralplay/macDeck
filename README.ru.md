@@ -61,7 +61,7 @@ macDeck не прошивает устройства. Перепрошивка �
 
 ## Скачать
 
-Готовые сборки лежат на странице [Releases](https://github.com/pluralplay/macDeck/releases), а последняя сборка `main` — в [Actions → Build](https://github.com/pluralplay/macDeck/actions/workflows/build.yml) (войдите в GitHub, откройте запуск и скачайте артефакт). Одно приложение для Apple Silicon и Intel.
+Скачайте `macDeck-<version>.zip` из **[последнего релиза](https://github.com/pluralplay/macDeck/releases/latest)** и распакуйте. Одно приложение для Mac на Apple Silicon и на Intel.
 
 Сборки **пока не подписаны Apple Developer ID**, поэтому при первом запуске macOS откажется открывать приложение. Перенесите `macDeck.app` в «Программы», затем:
 
