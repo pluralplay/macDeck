@@ -85,6 +85,8 @@ xcodebuild -scheme macDeck -configuration Release build
 
 По умолчанию сборка подписывается ad-hoc, так что собрать может кто угодно. Чтобы подписать своим Developer ID, создайте `Config/Local.xcconfig` (пример в комментарии в `Config/Base.xcconfig`). Тесты: `xcodebuild test -scheme macDeck -destination 'platform=macOS'`.
 
+В **[руководстве разработчика](docs/development/README.ru.md)**: протокол устройства, устройство приложения, релизы, обновления и ключ подписи, а также что ещё не сделано.
+
 ## Где хранятся данные
 
 Всё лежит в `~/Library/Application Support/macDeck/`: профиль и страницы, установленные плагины, их настройки и логи, скачанный Node.js. Удалите папку, чтобы начать с нуля.

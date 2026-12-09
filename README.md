@@ -85,6 +85,8 @@ xcodebuild -scheme macDeck -configuration Release build
 
 The build is signed ad-hoc by default, so anyone can build it. To sign with your own Developer ID, create `Config/Local.xcconfig` (see the comment in `Config/Base.xcconfig`). Run the tests with `xcodebuild test -scheme macDeck -destination 'platform=macOS'`.
 
+The **[developer guide](docs/development/README.md)** covers the device protocol, the app's structure, releases, updates and the signing key, and what is still open.
+
 ## Where your data lives
 
 Everything is in `~/Library/Application Support/macDeck/`: your profile and pages, installed plugins, plugin settings and logs, the downloaded Node.js. Delete the folder to start from scratch.
