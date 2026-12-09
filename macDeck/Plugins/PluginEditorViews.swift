@@ -140,6 +140,7 @@ final class PropertyInspectorController: NSObject, WKNavigationDelegate, WKScrip
     var onHeight: ((CGFloat) -> Void)?
     private var webView: WKWebView?
     private var log: FileHandle?
+    private lazy var popups = PluginPopups(folder: folder)
 
     init(host: PluginHost, context: String, page: URL, folder: URL) {
         self.host = host
@@ -176,6 +177,7 @@ final class PropertyInspectorController: NSObject, WKNavigationDelegate, WKScrip
     }
 
     func close() {
+        popups.closeAll()
         guard let wv = webView else { return }
         webView = nil
         wv.navigationDelegate = nil
@@ -210,7 +212,7 @@ final class PropertyInspectorController: NSObject, WKNavigationDelegate, WKScrip
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // Links clicked in an inspector open in the browser.
         if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url, url.scheme != "file" {
-            NSWorkspace.shared.open(url)
+            if PluginPopups.isWeb(url) { NSWorkspace.shared.open(url) }
             return decisionHandler(.cancel)
         }
         decisionHandler(.allow)
@@ -218,8 +220,7 @@ final class PropertyInspectorController: NSObject, WKNavigationDelegate, WKScrip
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url, url.scheme != "file" { NSWorkspace.shared.open(url) }
-        return nil
+        popups.webView(webView, createWebViewWith: configuration, for: navigationAction, windowFeatures: windowFeatures)
     }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,

@@ -183,7 +183,8 @@ enum PluginWebView {
         // Plugin pages are local files that load siblings via XHR/fetch/workers.
         prefs.setValue(true, forKey: "allowFileAccessFromFileURLs")
         config.setValue(true, forKey: "allowUniversalAccessFromFileURLs")
-        prefs.javaScriptCanOpenWindowsAutomatically = false
+        // Setup dialogs are opened from socket callbacks, without a click; PluginPopups decides what opens.
+        prefs.javaScriptCanOpenWindowsAutomatically = true
         if let handler = logHandler {
             config.userContentController.add(WeakScriptHandler(handler), name: logHandlerName)
             let js = """
@@ -258,6 +259,7 @@ final class WebViewPluginRunner: NSObject, PluginRunner, WKNavigationDelegate, W
     private var webView: WKWebView?
     private var entry: String?
     private var log: FileHandle?
+    private lazy var popups = PluginPopups(folder: folder)
 
     init(pluginUUID: String, page: URL, folder: URL) {
         self.pluginUUID = pluginUUID
@@ -282,6 +284,7 @@ final class WebViewPluginRunner: NSObject, PluginRunner, WKNavigationDelegate, W
     }
 
     func stop() {
+        popups.closeAll()
         guard let wv = webView else { return }
         webView = nil
         wv.navigationDelegate = nil
@@ -332,10 +335,7 @@ final class WebViewPluginRunner: NSObject, PluginRunner, WKNavigationDelegate, W
     /// `window.open` from a plugin goes to the default browser.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-            NSWorkspace.shared.open(url)
-        }
-        return nil
+        popups.webView(webView, createWebViewWith: configuration, for: navigationAction, windowFeatures: windowFeatures)
     }
 }
 
