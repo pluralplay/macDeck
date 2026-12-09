@@ -35,6 +35,11 @@ struct PluginManifest: Equatable {
         var supportedInMultiActions: Bool
         var visibleInActionsList: Bool
         var userTitleEnabled: Bool
+        /// Initial settings for a newly placed instance (Stream Dock `Settings`).
+        var defaultSettings: JSONValue = .object([:])
+        /// When true, the host doesn't toggle multi-state actions on key up.
+        var disableAutomaticStates = false
+        var controllers: [String] = []
         var id: String { uuid }
     }
 
@@ -54,6 +59,10 @@ struct PluginManifest: Equatable {
     let actions: [Action]
     /// `<lang>.json` tables keyed by language code ("en", "ru", "zh_CN"…).
     let localizations: [String: JSONValue]
+    /// Bundle IDs from `ApplicationsToMonitor.mac`.
+    var applicationsToMonitor: [String] = []
+    /// `Software.MinimumVersion`: Stream Dock plugins say 2.x–3.x, Elgato ones 5.x–6.x.
+    var minimumSoftwareVersion: String?
 
     var supportsMac: Bool { platforms.isEmpty || platforms.contains("mac") }
 
@@ -84,15 +93,19 @@ struct PluginManifest: Equatable {
                               showTitle: bool(st["ShowTitle"]) ?? true, titleAlignment: st["TitleAlignment"]?.stringValue)
                     }
                 }()
-                return Action(uuid: uuid, name: a["Name"]?.stringValue ?? uuid, icon: a["Icon"]?.stringValue,
-                              tooltip: a["Tooltip"]?.stringValue, propertyInspectorPath: a["PropertyInspectorPath"]?.stringValue,
-                              states: states, supportedInMultiActions: bool(a["SupportedInMultiActions"]) ?? true,
-                              visibleInActionsList: bool(a["VisibleInActionsList"]) ?? true,
-                              userTitleEnabled: bool(a["UserTitleEnabled"]) ?? true)
+                var action = Action(uuid: uuid, name: a["Name"]?.stringValue ?? uuid, icon: a["Icon"]?.stringValue,
+                                    tooltip: a["Tooltip"]?.stringValue, propertyInspectorPath: a["PropertyInspectorPath"]?.stringValue,
+                                    states: states, supportedInMultiActions: bool(a["SupportedInMultiActions"]) ?? true,
+                                    visibleInActionsList: bool(a["VisibleInActionsList"]) ?? true,
+                                    userTitleEnabled: bool(a["UserTitleEnabled"]) ?? true)
+                if case .object? = a["Settings"] { action.defaultSettings = a["Settings"]! }
+                action.disableAutomaticStates = bool(a["DisableAutomaticStates"]) ?? false
+                if case .array(let cs)? = a["Controllers"] { action.controllers = cs.compactMap(\.stringValue) }
+                return action
             }
         }()
 
-        return PluginManifest(
+        var manifest = PluginManifest(
             folder: folder,
             uuid: m["UUID"]?.stringValue ?? fallbackUUID,
             name: m["Name"]?.stringValue ?? fallbackUUID,
@@ -108,6 +121,10 @@ struct PluginManifest: Equatable {
             runtime: resolveRuntime(m, folder: folder, platforms: platforms),
             actions: actions,
             localizations: loadLocalizations(folder))
+        if case .array(let apps)? = m["ApplicationsToMonitor"]?["mac"] { manifest.applicationsToMonitor = apps.compactMap(\.stringValue) }
+        manifest.minimumSoftwareVersion = m["Software"]?["MinimumVersion"]?.stringValue
+            ?? number(m["Software"]?["MinimumVersion"]).map { String($0) }
+        return manifest
     }
 
     private static func resolveRuntime(_ m: JSONValue, folder: URL, platforms: [String]) -> Runtime {

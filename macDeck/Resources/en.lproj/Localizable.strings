@@ -174,3 +174,17 @@
 "Version %@" = "Version %@";
 "macDeck Plugins" = "macDeck Plugins";
 "My Plugins" = "My Plugins";
+"Downloading Node.js %@…" = "Downloading Node.js %@…";
+"Installing plugin dependencies…" = "Installing plugin dependencies…";
+"Restarting…" = "Restarting…";
+"Plugin server is not running" = "Plugin server is not running";
+"This plugin can't run on macOS" = "This plugin can't run on macOS";
+"Plugin Actions" = "Plugin Actions";
+"No plugins installed" = "No plugins installed";
+"Assign an action from an installed plugin" = "Assign an action from an installed plugin";
+"Plugin not installed" = "Plugin not installed";
+"Running" = "Running";
+"Starting…" = "Starting…";
+"Failed: %@" = "Failed: %@";
+"Not running" = "Not running";
+"OK" = "OK";

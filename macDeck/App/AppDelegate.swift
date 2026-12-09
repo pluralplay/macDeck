@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pluginsModel: PluginsModel!
     /// Plugin files opened (e.g. double-clicked) before launch finished.
     private var pendingPluginFiles: [URL] = []
+    private var pluginServer: PluginServer?
+    private var pluginHost: PluginHost?
     private let windows = WindowManager()
 
     static func main() {
@@ -43,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pluginLibrary = library
         pluginInstaller = installer
         pluginsModel = PluginsModel(library: library, installer: installer)
+        startPlugins(store: store, runner: runner)
+        installer.onWillUninstall = { [weak self] in self?.pluginHost?.stopPlugin($0) }
+        installer.onWillUpdate = { [weak self] in self?.pluginHost?.stopPlugin($0) }
         statusMenu = StatusMenu(device: device, store: store,
                                 openEditor: { [weak self] in self?.showEditor() },
                                 openSettings: { [weak self] in self?.showSettings() },
@@ -70,13 +75,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        pluginHost?.stopAll()
+        pluginServer?.stop()
         store?.saveNow()
         device?.shutdown()
+    }
+
+    /// Plugin library, WebSocket server and host; plugin key presses go to the host.
+    private func startPlugins(store: ProfileStore, runner: ActionRunner) {
+        let library = pluginLibrary!
+        let server = PluginServer()
+        do { try server.start() } catch { NSLog("macDeck: plugin server failed to start: %@", "\(error)") }
+        let node = NodeRuntime()
+        let host = PluginHost(library: library, store: store, transport: server,
+                              makeRunner: { PluginRunnerFactory.make($0, node: node) })
+        server.onMessage = { [weak host] in host?.receive($1, from: $0) }
+        server.onClose = { [weak host] in host?.connectionClosed($0) }
+        runner.pluginHandler = { [weak host] in host?.keyPressed($0) }
+        deck.attach(pluginHost: host)
+        pluginServer = server
+        pluginHost = host
+        host.start()
     }
 
     func showEditor() {
         windows.show(id: "editor", title: L("macDeck Editor"), size: NSSize(width: 900, height: 520)) {
             EditorView(store: store, device: device, screens: screens, runAction: { [weak self] in self?.runner.run($0) })
+                .environment(\.pluginHost, pluginHost)
         }
     }
 

@@ -174,3 +174,17 @@
 "Update available: %@ → %@" = "Есть обновление: %@ → %@";
 "Version %@" = "Версия %@";
 "macDeck Plugins" = "Плагины macDeck";
+"Downloading Node.js %@…" = "Загрузка Node.js %@…";
+"Installing plugin dependencies…" = "Установка зависимостей плагина…";
+"Restarting…" = "Перезапуск…";
+"Plugin server is not running" = "Сервер плагинов не запущен";
+"This plugin can't run on macOS" = "Этот плагин не работает на macOS";
+"Plugin Actions" = "Действия плагинов";
+"No plugins installed" = "Плагины не установлены";
+"Assign an action from an installed plugin" = "Назначить действие установленного плагина";
+"Plugin not installed" = "Плагин не установлен";
+"Running" = "Работает";
+"Starting…" = "Запуск…";
+"Failed: %@" = "Ошибка: %@";
+"Not running" = "Не запущен";
+"OK" = "OK";

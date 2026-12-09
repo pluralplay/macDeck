@@ -119,6 +119,49 @@ final class ProfileStore: ObservableObject {
         save()
     }
 
+    // MARK: - Plugin actions
+
+    /// Where a plugin action instance lives, found by its context.
+    struct PluginActionLocation: Equatable {
+        var page: Int
+        var position: KeyPosition
+        var ref: PluginActionRef
+        var key: KeyConfig
+    }
+
+    func pluginAction(context: String) -> PluginActionLocation? {
+        for (p, page) in profile.pages.enumerated() {
+            for (i, key) in page.keys.enumerated() {
+                if let key = key, case .plugin(let ref) = key.action, ref.context == context {
+                    return PluginActionLocation(page: p, position: KeyPosition(index: i), ref: ref, key: key)
+                }
+            }
+        }
+        return nil
+    }
+
+    /// Every placed plugin action, on all pages.
+    var pluginActions: [PluginActionRef] {
+        profile.pages.flatMap { $0.keys.compactMap { key -> PluginActionRef? in
+            if let key = key, case .plugin(let ref) = key.action { return ref }
+            return nil
+        } }
+    }
+
+    /// Changes a plugin action's settings or state wherever it is; returns false if the context is unknown.
+    @discardableResult
+    func updatePluginAction(context: String, _ change: (inout PluginActionRef) -> Void) -> Bool {
+        guard let loc = pluginAction(context: context) else { return false }
+        var ref = loc.ref
+        change(&ref)
+        guard ref != loc.ref else { return true }
+        var key = loc.key
+        key.action = .plugin(ref)
+        profile.pages[loc.page].keys[loc.position.index] = key
+        save()
+        return true
+    }
+
     /// Debounced save.
     func save() {
         pendingSave?.cancel()
