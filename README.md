@@ -59,9 +59,18 @@ Writing your own plugin, or wondering how to install one? See the **[plugin guid
 - Quit the vendor Stream Dock app first: only one program can own the device at a time
 - For hotkeys and typing, allow macDeck in *System Settings → Privacy & Security → Accessibility* (there is a button for it in macDeck Settings)
 
+## Download
+
+Ready builds are on the [Releases](https://github.com/pluralplay/macDeck/releases) page; the latest build of `main` is under [Actions → Build](https://github.com/pluralplay/macDeck/actions/workflows/build.yml) (sign in to GitHub, open a run, download the artifact). One universal app for Apple Silicon and Intel.
+
+The builds are **not signed with an Apple Developer ID yet**, so macOS will refuse to open the app the first time. Move `macDeck.app` to Applications, then either:
+
+- open *System Settings → Privacy & Security*, scroll down and click **Open Anyway** next to macDeck, or
+- run once in Terminal: `xattr -dr com.apple.quarantine /Applications/macDeck.app`
+
 ## Building from source
 
-There are no ready-made releases yet. Building takes a minute:
+Building takes a minute:
 
 ```sh
 brew install xcodegen
@@ -80,7 +89,7 @@ Everything is in `~/Library/Application Support/macDeck/`: your profile and page
 
 ## Roadmap
 
-- Signed releases and in-app updates
+- Developer ID signing and in-app updates
 - More Mirabox and Ajazz models
 - Multi-actions
 
