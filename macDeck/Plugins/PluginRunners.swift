@@ -117,6 +117,7 @@ final class ProcessPluginRunner: PluginRunner {
         p.standardInput = FileHandle.nullDevice
         let gen = generation
         p.terminationHandler = { [weak self] proc in
+            ChildProcesses.shared.remove(proc)
             DispatchQueue.main.async {
                 guard let self = self, gen == self.generation else { return }
                 PluginLogs.write("exited with status \(proc.terminationStatus)", to: self.log)
@@ -126,6 +127,7 @@ final class ProcessPluginRunner: PluginRunner {
         }
         do {
             try p.run()
+            ChildProcesses.shared.add(p)
             process = p
         } catch {
             PluginLogs.write("cannot start: \(error.localizedDescription)", to: log)

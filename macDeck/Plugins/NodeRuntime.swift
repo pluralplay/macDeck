@@ -106,7 +106,9 @@ final class NodeRuntime {
         tar.standardOutput = FileHandle.nullDevice
         tar.standardError = FileHandle.nullDevice
         try tar.run()
+        ChildProcesses.shared.add(tar)
         tar.waitUntilExit()
+        ChildProcesses.shared.remove(tar)
         guard tar.terminationStatus == 0 else { throw RuntimeError.extract("tar exit \(tar.terminationStatus)") }
         guard let root = try fm.contentsOfDirectory(at: out, includingPropertiesForKeys: nil).first(where: { $0.lastPathComponent.hasPrefix("node-v") }) else {
             throw RuntimeError.extract("unexpected archive layout")
@@ -140,7 +142,9 @@ final class NodeRuntime {
         p.standardOutput = log ?? FileHandle.nullDevice
         p.standardError = log ?? FileHandle.nullDevice
         try p.run()
+        ChildProcesses.shared.add(p)
         p.waitUntilExit()
+        ChildProcesses.shared.remove(p)
         if p.terminationStatus != 0 { throw RuntimeError.download("npm install exit \(p.terminationStatus)") }
     }
 

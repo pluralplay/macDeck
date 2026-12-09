@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pluginLibrary = library
         pluginInstaller = installer
         pluginsModel = PluginsModel(library: library, installer: installer)
+        ChildProcesses.shared.killStale()   // left behind if the last run crashed
         startPlugins(store: store, runner: runner)
         installer.onWillUninstall = { [weak self] in self?.pluginHost?.stopPlugin($0) }
         installer.onWillUpdate = { [weak self] in self?.pluginHost?.stopPlugin($0) }
@@ -76,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         pluginHost?.stopAll()
+        ChildProcesses.shared.terminateAll()
         pluginServer?.stop()
         store?.saveNow()
         device?.shutdown()
