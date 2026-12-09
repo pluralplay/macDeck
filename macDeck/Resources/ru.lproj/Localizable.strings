@@ -205,3 +205,11 @@
 "Copy" = "Скопировать";
 "Copied" = "Скопировано";
 "Send only USDT, and only on the network shown." = "Отправляйте только USDT и только в указанной сети.";
+"Revert" = "Вернуть";
+"Updates" = "Обновления";
+"Check for updates automatically" = "Проверять обновления автоматически";
+"Download and install updates automatically" = "Загружать и устанавливать автоматически";
+"Check Now" = "Проверить";
+"Not checked yet" = "Ещё не проверялось";
+"Last checked: %@" = "Последняя проверка: %@";
+"Check for Updates…" = "Проверить обновления…";

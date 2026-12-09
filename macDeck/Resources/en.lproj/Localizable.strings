@@ -205,3 +205,11 @@
 "Copy" = "Copy";
 "Copied" = "Copied";
 "Send only USDT, and only on the network shown." = "Send only USDT, and only on the network shown.";
+"Revert" = "Revert";
+"Updates" = "Updates";
+"Check for updates automatically" = "Check for updates automatically";
+"Download and install updates automatically" = "Download and install updates automatically";
+"Check Now" = "Check Now";
+"Not checked yet" = "Not checked yet";
+"Last checked: %@" = "Last checked: %@";
+"Check for Updates…" = "Check for Updates…";

@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var store: ProfileStore
     @ObservedObject var device: DeviceManager
+    @ObservedObject var updater: AppUpdater
     @State private var language = AppLanguage.current
     @State private var trusted = KeyboardEvents.ensureAccessibility(prompt: false)
     private let initialLanguage = AppLanguage.current
@@ -47,6 +48,9 @@ struct SettingsView: View {
                 }
             }
             Section {
+                UpdatesSection(updater: updater)
+            }
+            Section {
                 SupportSection()
             }
         }
@@ -55,6 +59,36 @@ struct SettingsView: View {
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             trusted = KeyboardEvents.ensureAccessibility(prompt: false)
         }
+    }
+}
+
+/// Automatic checks and installs, and a manual check.
+private struct UpdatesSection: View {
+    @ObservedObject var updater: AppUpdater
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("Updates")).font(.headline)
+            Toggle(L("Check for updates automatically"), isOn: Binding(
+                get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
+            Toggle(L("Download and install updates automatically"), isOn: Binding(
+                get: { updater.automaticallyDownloads }, set: { updater.automaticallyDownloads = $0 }))
+                .disabled(!updater.automaticallyChecks)
+            HStack {
+                Text(lastCheckText).font(.caption).foregroundColor(.secondary)
+                Spacer()
+                Button(L("Check Now")) { updater.checkNow() }
+                    .disabled(!updater.canCheck)
+            }
+        }
+    }
+
+    private var lastCheckText: String {
+        guard let date = updater.lastCheck else { return L("Not checked yet") }
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return String(format: L("Last checked: %@"), f.string(from: date))
     }
 }
 

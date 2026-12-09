@@ -89,7 +89,6 @@ struct KeyInspectorView: View {
             }
             .padding(18)
         }
-        .onDisappear { ColorPanelController.shared.detach() }
     }
 
     @ViewBuilder private var builtInAction: some View {

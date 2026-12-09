@@ -74,6 +74,22 @@ jobs:
           (cd dist && shasum -a 256 *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
+      # Sparkle feeds, one per architecture, signed with the EdDSA key the app trusts.
+      - name: Update feeds
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
+          v="${{ steps.version.outputs.version }}"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          notes="ReleaseNotes/$v.md"; [ -f "$notes" ] || notes=""
+          for a in apple-silicon intel; do
+            Scripts/make-appcast.sh "dist/macDeck-$v-$a.dmg" "$v" "${{ steps.version.outputs.build }}" \
+              "$base/macDeck-$v-$a.dmg" $notes > "dist/appcast-$a.xml"
+            xmllint --noout "dist/appcast-$a.xml"
+          done
+
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.package.outputs.name }}
@@ -94,6 +110,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -102,7 +119,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > notes.md <<'NOTES'
+          v="${GITHUB_REF_NAME#v}"
+          : > notes.md
+          if [ -f "ReleaseNotes/$v.md" ]; then cat "ReleaseNotes/$v.md" >> notes.md; printf '\n---\n\n' >> notes.md; fi
+          cat >> notes.md <<'NOTES'
           macOS 12 or newer. Pick the DMG for your Mac: **apple-silicon** (M1 and later) or **intel**.
           macOS 12 или новее. Выберите DMG под свой Mac: **apple-silicon** (M1 и новее) или **intel**.
 
@@ -116,6 +136,8 @@ jobs:
           ```
 
           Quit the vendor Stream Dock app before starting macDeck. / Перед запуском закройте фирменное приложение Stream Dock.
+
+          Starting with 0.3, macDeck updates itself. / Начиная с 0.3, macDeck обновляется сам.
           NOTES
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "macDeck ${GITHUB_REF_NAME#v}" \
             --notes-file notes.md --verify-tag

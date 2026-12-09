@@ -68,6 +68,8 @@ The builds are **not signed with an Apple Developer ID yet**, so macOS will refu
 - open *System Settings → Privacy & Security*, scroll down and click **Open Anyway** next to macDeck, or
 - run once in Terminal: `xattr -dr com.apple.quarantine /Applications/macDeck.app`
 
+After that, macDeck keeps itself up to date (from 0.3 on): it checks for a new version once a day and installs it in the background. Turn this off or check by hand in *Settings → Updates*, or use *Check for Updates…* in the menu-bar menu. Every update is verified against the project's signing key before it is installed.
+
 ## Building from source
 
 Building takes a minute:
@@ -89,7 +91,7 @@ Everything is in `~/Library/Application Support/macDeck/`: your profile and page
 
 ## Roadmap
 
-- Developer ID signing and in-app updates
+- Developer ID signing
 - More Mirabox and Ajazz models
 - Multi-actions
 
@@ -109,6 +111,6 @@ The same addresses, with copy buttons, are in the app's Settings.
 
 ## License
 
-[GPL-3.0](LICENSE). The bundled plugins are © MiraboxSpace, GPL-3.0-or-later.
+[GPL-3.0](LICENSE). The bundled plugins are © MiraboxSpace, GPL-3.0-or-later. Updates are handled by [Sparkle](https://sparkle-project.org) (MIT).
 
 macDeck is not affiliated with Mirabox, HotSpot, Ajazz or Elgato. "Stream Deck" is a trademark of Corsair/Elgato; "Stream Dock" and "AKP153" belong to their respective owners.

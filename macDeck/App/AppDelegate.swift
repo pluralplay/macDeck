@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pluginServer: PluginServer?
     private var pluginHost: PluginHost?
     private let windows = WindowManager()
+    private var updater: AppUpdater!
 
     static func main() {
         let app = NSApplication.shared
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Unit tests host the app; keep it inert there.
         if NSClassFromString("XCTestCase") != nil { return }
 
+        updater = AppUpdater(startingUpdater: true)
         let firstLaunch = !FileManager.default.fileExists(atPath: ProfileStore.defaultDirectory.appendingPathComponent("profile.json").path)
         let store = ProfileStore()
         let device = DeviceManager()
@@ -52,7 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu = StatusMenu(device: device, store: store,
                                 openEditor: { [weak self] in self?.showEditor() },
                                 openSettings: { [weak self] in self?.showSettings() },
-                                openPlugins: { [weak self] in self?.showPlugins() })
+                                openPlugins: { [weak self] in self?.showPlugins() },
+                                checkForUpdates: { [weak self] in self?.updater.checkNow() })
         device.start()
         // Ask for Accessibility once, right away; silent when already granted.
         _ = KeyboardEvents.gate.allow()
@@ -114,11 +117,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    static let settingsHeight: CGFloat = 640
+    static let settingsHeight: CGFloat = 600
 
     func showSettings() {
         windows.show(id: "settings", title: L("macDeck Settings"), size: NSSize(width: 460, height: Self.settingsHeight), resizable: false) {
-            SettingsView(store: store, device: device)
+            SettingsView(store: store, device: device, updater: updater)
         }
     }
 }

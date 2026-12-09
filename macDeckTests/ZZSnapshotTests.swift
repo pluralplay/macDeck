@@ -34,13 +34,28 @@ final class ZZSnapshotTests: XCTestCase {
         guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
         let store = ProfileStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("snap-\(UUID().uuidString)"))
         let size = NSSize(width: 460, height: AppDelegate.settingsHeight)
-        let view = NSHostingView(rootView: SettingsView(store: store, device: DeviceManager()))
+        let view = NSHostingView(rootView: SettingsView(store: store, device: DeviceManager(), updater: AppUpdater(startingUpdater: false)))
         let w = NSWindow(contentRect: NSRect(origin: CGPoint(x: 100, y: 100), size: size), styleMask: [.titled], backing: .buffered, defer: false)
         w.appearance = NSAppearance(named: .darkAqua)
         w.contentView = view
         w.orderFrontRegardless()
         RunLoop.main.run(until: Date().addingTimeInterval(1.5))
         try "settings \(w.windowNumber) \(Int(view.fittingSize.height))\n".write(toFile: out + "/ids-settings.txt", atomically: true, encoding: .utf8)
+        RunLoop.main.run(until: Date().addingTimeInterval(8))
+        w.orderOut(nil)
+    }
+
+    func testSnapshotColorPicker() throws {
+        guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
+        var color = RGBColor(hex: "#1E90FF")!
+        let binding = Binding(get: { color }, set: { color = $0 })
+        let view = NSHostingView(rootView: ColorPickerPopover(color: binding).fixedSize())
+        let w = NSWindow(contentRect: NSRect(origin: CGPoint(x: 100, y: 100), size: view.fittingSize), styleMask: [.titled], backing: .buffered, defer: false)
+        w.appearance = NSAppearance(named: .darkAqua)
+        w.contentView = view
+        w.orderFrontRegardless()
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+        try "color \(w.windowNumber)\n".write(toFile: out + "/ids-color.txt", atomically: true, encoding: .utf8)
         RunLoop.main.run(until: Date().addingTimeInterval(8))
         w.orderOut(nil)
     }

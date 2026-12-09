@@ -9,15 +9,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let openEditor: () -> Void
     private let openSettings: () -> Void
     private let openPlugins: () -> Void
+    private let checkForUpdates: () -> Void
     private var bag = Set<AnyCancellable>()
 
     init(device: DeviceManager, store: ProfileStore, openEditor: @escaping () -> Void, openSettings: @escaping () -> Void,
-         openPlugins: @escaping () -> Void = {}) {
+         openPlugins: @escaping () -> Void = {}, checkForUpdates: @escaping () -> Void = {}) {
         self.device = device
         self.store = store
         self.openEditor = openEditor
         self.openSettings = openSettings
         self.openPlugins = openPlugins
+        self.checkForUpdates = checkForUpdates
         super.init()
         let menu = NSMenu()
         menu.delegate = self
@@ -76,6 +78,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(item(L("Settings…"), #selector(settings), key: ","))
+        menu.addItem(item(L("Check for Updates…"), #selector(updates)))
         menu.addItem(.separator())
         menu.addItem(item(L("Quit macDeck"), #selector(quit), key: "q"))
     }
@@ -90,6 +93,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func editor() { openEditor() }
     @objc private func settings() { openSettings() }
     @objc private func plugins() { openPlugins() }
+    @objc private func updates() { checkForUpdates() }
     @objc private func goToPage(_ sender: NSMenuItem) { store.goTo(.index(sender.tag)) }
     @objc private func setBrightness(_ sender: NSMenuItem) { store.setBrightness(sender.tag) }
     @objc private func quit() { NSApp.terminate(nil) }

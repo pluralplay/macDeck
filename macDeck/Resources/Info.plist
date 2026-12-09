@@ -50,6 +50,12 @@
 	<string>macDeck sends keystrokes and media keys for your key actions.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 pluralplay. GPL-3.0.</string>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUPublicEDKey</key>
+	<string>CJG43g2xdWiGAHBv5dwGfngp3n9VVZ/KUqkN9mJE02c=</string>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
