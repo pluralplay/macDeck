@@ -100,4 +100,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "macDeck ${GITHUB_REF_NAME#v}" --generate-notes --prerelease
+          cat > notes.md <<'NOTES'
+          One universal app for Apple Silicon and Intel, macOS 12 or newer.
+          Одно приложение для Apple Silicon и Intel, macOS 12 или новее.
+
+          **Not signed with an Apple Developer ID yet.** Unzip, move `macDeck.app` to Applications, then either click
+          **Open Anyway** in *System Settings → Privacy & Security*, or run once:
+          **Пока не подписано Apple Developer ID.** Распакуйте, перенесите `macDeck.app` в «Программы», затем нажмите
+          **Всё равно открыть** в *Системные настройки → Конфиденциальность и безопасность* или выполните один раз:
+
+          ```sh
+          xattr -dr com.apple.quarantine /Applications/macDeck.app
+          ```
+
+          Quit the vendor Stream Dock app before starting macDeck. / Перед запуском закройте фирменное приложение Stream Dock.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "macDeck ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --verify-tag
