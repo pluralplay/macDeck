@@ -200,3 +200,8 @@
 "Drag onto a key, or double-click to put it on the selected key" = "Перетащите на кнопку или дважды щёлкните, чтобы поставить на выбранную";
 "Plugins are not available." = "Плагины недоступны.";
 "General" = "Основные";
+"Star on GitHub" = "Звезда на GitHub";
+"If macDeck is useful to you, a star or a donation helps the project." = "Если macDeck вам полезен, звезда на GitHub или донат помогают проекту.";
+"Copy" = "Скопировать";
+"Copied" = "Скопировано";
+"Send only USDT, and only on the network shown." = "Отправляйте только USDT и только в указанной сети.";

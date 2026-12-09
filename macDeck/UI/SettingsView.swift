@@ -47,11 +47,7 @@ struct SettingsView: View {
                 }
             }
             Section {
-                HStack {
-                    Text("macDeck \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                    Spacer()
-                    Button(L("Source Code")) { NSWorkspace.shared.open(URL(string: "https://github.com/pluralplay/macDeck")!) }
-                }
+                SupportSection()
             }
         }
         .padding(20)

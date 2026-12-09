@@ -1,81 +1,105 @@
+<div align="center">
+
 # macDeck
 
-**Open-source macOS app for Mirabox Stream Dock devices** — a native replacement for the vendor "Stream Dock" software.
+**A native macOS app for Mirabox Stream Dock. No vendor app, no closed drivers.**
 
-[English](#english) · [Русский](#русский)
+[![macOS 12+](https://img.shields.io/badge/macOS-12%2B-black?logo=apple)](#requirements)
+[![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)](#building-from-source)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+[![Apple Silicon & Intel](https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-supported-555)](#requirements)
 
----
+**English** · [Русский](README.ru.md)
 
-## English
+<img src="docs/images/editor-en.png" alt="macDeck editor" width="820">
 
-macDeck drives Mirabox Stream Dock hardware directly over USB HID — no vendor app, no closed-source driver.
-
-**Status:** early development, works day to day.
-
-### Features
-- Native Swift menu-bar app, macOS 12 Monterey and newer (Apple Silicon & Intel)
-- Supported device: **Mirabox Stream Dock 293S** (VID `0x5548`, PID `0x6670`); architecture ready for more models
-- Pages, pages that switch with the frontmost app, per-key pictures or icon + title, brightness
-- The three small screens: clock, date, page, current app, CPU, memory, text or a picture
-- Device boot logo, stored in the device
-- Built-in actions: open app/URL/file, shell command, hotkey, type text, media keys, switch page
-- **Plugins:** runs Stream Dock (Mirabox) and Elgato Stream Deck SDK plugins (`.sdPlugin`) — HTML/JS and Node.js (Node.js downloaded on demand). Drag actions from the list onto keys. A set of open-source plugins is [bundled](Plugins/README.md). [Using and writing plugins](docs/plugins/README.md)
-- English and Russian UI
-
-### Planned
-- In-app updates (Sparkle)
-
-### Requirements
-- macOS 12+
-- Quit the vendor Stream Dock app first — only one program can own the device at a time.
-
-### Building
-```sh
-brew install xcodegen
-xcodegen generate
-open macDeck.xcodeproj
-```
-
-### Support the project
-Donation links will appear here.
-
-### License
-[GPL-3.0](LICENSE). macDeck is not affiliated with Mirabox, HotSpot or Elgato. "Stream Deck" is a trademark of Corsair/Elgato; "Stream Dock" belongs to its respective owner.
+</div>
 
 ---
 
-## Русский
+The vendor's Stream Dock app for Mac is heavy, slow and not built for macOS. macDeck talks to the device directly over USB HID and lives in the menu bar. It is small and fast, speaks your language (English and Russian), and still runs the plugins you already have.
 
-macDeck управляет устройствами Mirabox Stream Dock напрямую по USB HID — без фирменного приложения и закрытых драйверов.
+## Supported devices
 
-**Статус:** ранняя разработка, уже пригоден для повседневной работы.
+| Device | Status |
+|---|---|
+| **Mirabox Stream Dock 293S** (VID `0x5548`, PID `0x6670`) | Supported |
+| **Ajazz AKP153** flashed with the Mirabox 293S firmware | Supported, works as a 293S |
+| Ajazz AKP153 on its stock firmware | Not supported yet |
 
-### Возможности
-- Нативное приложение в строке меню на Swift, macOS 12 Monterey и новее (Apple Silicon и Intel)
-- Устройство: **Mirabox Stream Dock 293S** (VID `0x5548`, PID `0x6670`); архитектура готова к другим моделям
-- Страницы, привязка страниц к приложениям, картинка или иконка с подписью на кнопке, яркость
-- Три маленьких экрана: часы, дата, страница, текущее приложение, ЦП, память, текст или картинка
-- Заставка устройства, хранится в самом устройстве
-- Встроенные действия: открыть приложение/ссылку/файл, shell-команда, хоткей, ввод текста, медиаклавиши, переключение страниц
-- **Плагины:** запуск плагинов Stream Dock (Mirabox) и Elgato Stream Deck (`.sdPlugin`) — HTML/JS и Node.js (Node.js скачивается по требованию). Действия перетаскиваются из списка на кнопки. Набор открытых плагинов [встроен](Plugins/README.md). [Как подключать и писать плагины](docs/plugins/README.ru.md)
-- Интерфейс на английском и русском
+macDeck does not flash devices. Reflashing is done with the vendors' own tools and at your own risk. The code is built so other Mirabox models can be added; if you own one and want to help, open an issue.
 
-### В планах
-- Обновления прямо в приложении (Sparkle)
+## What it does
 
-### Требования
-- macOS 12+
-- Закройте фирменное приложение Stream Dock — устройством может владеть только одна программа.
+**Keys and pages**
+- 15 keys, each with a picture or an SF Symbol plus title, background and text colours
+- Unlimited pages; drag keys to rearrange; pages that switch on their own when an app comes to the front
+- The three small screens next to the keys: clock, date, page, current app, CPU, memory, any text or picture
+- Brightness, and a custom boot logo stored in the device itself
 
-### Сборка
+**Actions out of the box**
+- Open an app, link or file
+- Run a shell command
+- Press a hotkey or type text
+- Media keys: play/pause, next/previous track, volume, mute
+- Switch pages
+
+**Plugins**
+- Runs plugins built for **Elgato Stream Deck** and **Mirabox Stream Dock** (`.sdPlugin`): HTML/JavaScript, Node.js and native ones
+- Node.js is downloaded on demand; you don't need to install anything
+- Drag an action from the list onto a key; its settings page appears right in the editor
+- Install from the built-in catalog, from a `.streamDeckPlugin` file, or import everything from the vendor app in one click
+- Seven open-source plugins ship with the app: Weather, Spotify, HTTP Request, Twitch, Minecraft Stats, Counter, Layout Viewer ([details](Plugins/README.md))
+
+Writing your own plugin, or wondering how to install one? See the **[plugin guide](docs/plugins/README.md)**.
+
+## Requirements
+
+- macOS 12 Monterey or newer, Apple Silicon or Intel
+- Quit the vendor Stream Dock app first: only one program can own the device at a time
+- For hotkeys and typing, allow macDeck in *System Settings → Privacy & Security → Accessibility* (there is a button for it in macDeck Settings)
+
+## Building from source
+
+There are no ready-made releases yet. Building takes a minute:
+
 ```sh
 brew install xcodegen
+git clone https://github.com/pluralplay/macDeck.git
+cd macDeck
 xcodegen generate
-open macDeck.xcodeproj
+open macDeck.xcodeproj   # then Run, or:
+xcodebuild -scheme macDeck -configuration Release build
 ```
 
-### Поддержать проект
-Ссылки для доната появятся здесь.
+The build is signed ad-hoc by default, so anyone can build it. To sign with your own Developer ID, create `Config/Local.xcconfig` (see the comment in `Config/Base.xcconfig`). Run the tests with `xcodebuild test -scheme macDeck -destination 'platform=macOS'`.
 
-### Лицензия
-[GPL-3.0](LICENSE). macDeck не связан с Mirabox, HotSpot или Elgato.
+## Where your data lives
+
+Everything is in `~/Library/Application Support/macDeck/`: your profile and pages, installed plugins, plugin settings and logs, the downloaded Node.js. Delete the folder to start from scratch.
+
+## Roadmap
+
+- Signed releases and in-app updates
+- More Mirabox and Ajazz models
+- Multi-actions
+
+## Support the project
+
+macDeck is free and will stay that way. If it saves you time:
+
+- **Star the repository** on GitHub, it really helps people find it
+- **Donate USDT**. Send only USDT, and only on the network shown:
+
+| Network | Address |
+|---|---|
+| BSC (BEP20) | `0x2058cBA2635a32d97A95CFd608992F078c458c07` |
+| TRON (TRC20) | `TCAtQugsCKqV3K6QEu6LKQY4vzax5335DV` |
+
+The same addresses, with copy buttons, are in the app's Settings.
+
+## License
+
+[GPL-3.0](LICENSE). The bundled plugins are © MiraboxSpace, GPL-3.0-or-later.
+
+macDeck is not affiliated with Mirabox, HotSpot, Ajazz or Elgato. "Stream Deck" is a trademark of Corsair/Elgato; "Stream Dock" and "AKP153" belong to their respective owners.
