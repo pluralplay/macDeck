@@ -130,3 +130,26 @@ final class HTMLPluginEndToEndTests: XCTestCase {
         XCTAssertEqual(host.statuses["com.test.none"], .failed("no entry point"))
     }
 }
+
+/// The example plugin from docs/plugins must keep working as documented.
+extension HTMLPluginEndToEndTests {
+    func testCounterExampleCountsPressesAndSavesSettings() throws {
+        let example = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/plugins/example/com.macdeck.example.counter.sdPlugin")
+        try FileManager.default.copyItem(at: example, to: library.directory.appendingPathComponent(example.lastPathComponent))
+        library.reload()
+        let manifest = try XCTUnwrap(library.plugin(uuid: "com.macdeck.example.counter"))
+        XCTAssertEqual(PluginActionMenu.pickable([manifest]).first?.1.count, 1, "the action shows in the action list")
+        let ref = PluginActionRef(pluginUUID: manifest.uuid, actionUUID: "com.macdeck.example.counter.count", context: "EX-CTX",
+                                  settings: .object(["step": .number(2)]))
+        store.update(key: KeyPosition(row: 0, col: 0), KeyConfig(style: .plugin, title: "", action: .plugin(ref)))
+        host.start()
+        waitUntil { self.host.appearance.overrides["EX-CTX"]?.title == "0" }
+        XCTAssertEqual(host.appearance.overrides["EX-CTX"]?.title, "0")
+        host.keyPressed(store.pluginAction(context: "EX-CTX")!.ref)
+        waitUntil { self.host.appearance.overrides["EX-CTX"]?.title == "2" }
+        XCTAssertEqual(host.appearance.overrides["EX-CTX"]?.title, "2")
+        waitUntil { self.store.pluginAction(context: "EX-CTX")?.ref.settings["count"] == .number(2) }
+        XCTAssertEqual(store.pluginAction(context: "EX-CTX")?.ref.settings["count"], .number(2), "setSettings saved in the profile")
+    }
+}

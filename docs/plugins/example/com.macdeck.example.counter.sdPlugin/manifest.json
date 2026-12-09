@@ -1,0 +1,25 @@
+{
+  "UUID": "com.macdeck.example.counter",
+  "Name": "Counter Example",
+  "Version": "1.0.0",
+  "Author": "macDeck",
+  "Description": "Counts key presses. A minimal example plugin for macDeck.",
+  "URL": "https://github.com/pluralplay/macDeck",
+  "Icon": "images/icon",
+  "Category": "Examples",
+  "CategoryIcon": "images/icon",
+  "CodePath": "plugin.html",
+  "SDKVersion": 2,
+  "OS": [{ "Platform": "mac", "MinimumVersion": "12" }],
+  "Actions": [
+    {
+      "UUID": "com.macdeck.example.counter.count",
+      "Name": "Count",
+      "Tooltip": "Adds the step to the number on every press",
+      "Icon": "images/action",
+      "PropertyInspectorPath": "inspector.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "images/key", "TitleAlignment": "middle" }]
+    }
+  ]
+}

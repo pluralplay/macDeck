@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 13px -apple-system, sans-serif; margin: 0; padding: 4px; background: transparent; }
+  label { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  input { width: 64px; }
+</style>
+</head>
+<body>
+<label>Step <input id="step" type="number" min="1" value="1"></label>
+<button id="reset">Reset</button>
+<script>
+// For a Property Inspector the second argument is the key's context, and actionInfo
+// carries the action UUID and the key's current settings.
+function connectElgatoStreamDeckSocket(port, context, registerEvent, info, actionInfo) {
+  const action = JSON.parse(actionInfo);
+  let settings = Object.assign({ count: 0, step: 1 }, action.payload.settings);
+  const ws = new WebSocket("ws://127.0.0.1:" + port);
+  const step = document.getElementById("step");
+  step.value = settings.step;
+
+  ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid: context }));
+  ws.onmessage = (message) => {
+    const m = JSON.parse(message.data);
+    if (m.event === "didReceiveSettings") {
+      settings = m.payload.settings;
+      step.value = settings.step;
+    }
+  };
+
+  step.onchange = () => {
+    settings.step = Number(step.value) || 1;
+    ws.send(JSON.stringify({ event: "setSettings", context, payload: settings }));
+  };
+  document.getElementById("reset").onclick = () => {
+    ws.send(JSON.stringify({ event: "sendToPlugin", action: action.action, context, payload: { reset: true } }));
+  };
+}
+</script>
+</body>
+</html>

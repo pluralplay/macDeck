@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+// macDeck (like Stream Deck and Stream Dock) loads this page in a hidden web view
+// and calls connectElgatoStreamDeckSocket once it has loaded.
+function connectElgatoStreamDeckSocket(port, pluginUUID, registerEvent, info) {
+  const ws = new WebSocket("ws://127.0.0.1:" + port);
+  const send = (event, context, payload) => ws.send(JSON.stringify({ event, context, payload }));
+  const keys = {}; // context → settings of every visible key with this action
+
+  const show = (context) => send("setTitle", context, { title: String(keys[context].count) });
+
+  ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid: pluginUUID }));
+
+  ws.onmessage = (message) => {
+    const { event, context, payload } = JSON.parse(message.data);
+    switch (event) {
+      case "willAppear":          // the key became visible (page shown, action placed)
+      case "didReceiveSettings":  // the Property Inspector changed the settings
+        keys[context] = Object.assign({ count: 0, step: 1 }, payload.settings);
+        show(context);
+        break;
+      case "willDisappear":
+        delete keys[context];
+        break;
+      case "keyDown": {
+        const s = keys[context];
+        s.count += Number(s.step) || 1;
+        send("setSettings", context, s); // saved in the macDeck profile
+        show(context);
+        break;
+      }
+      case "sendToPlugin":        // a message from the Property Inspector
+        if (payload.reset && keys[context]) {
+          keys[context].count = 0;
+          send("setSettings", context, keys[context]);
+          show(context);
+          send("showOk", context);
+        }
+        break;
+    }
+  };
+}
+</script>
+</body>
+</html>
