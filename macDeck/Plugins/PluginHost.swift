@@ -326,7 +326,7 @@ final class PluginHost: ObservableObject {
         switch msg.event {
         case "setTitle":
             guard let loc = loc else { return }
-            appearance.setTitle(msg.payload?["title"]?.titleString, state: msg.payload?["state"]?.intValue, context: loc.ref.context)
+            appearance.setTitle(msg.payload?["title"]?.titleText, state: msg.payload?["state"]?.intValue, context: loc.ref.context)
         case "setImage", "setAcImgTop":
             // setAcImgTop: Stream Dock's fast image update (animated clocks).
             guard let loc = loc else { return }
@@ -527,12 +527,12 @@ final class PluginHost: ObservableObject {
     }
 }
 
-private extension JSONValue {
+extension JSONValue {
     /// Titles may arrive as numbers; null / missing resets.
-    var titleString: String? {
+    var titleText: String? {
         switch self {
         case .string(let s): return s
-        case .number(let n): return n == n.rounded() ? String(Int(n)) : String(n)
+        case .number(let n): return Int(exactly: n).map(String.init) ?? String(n)
         case .bool(let b): return String(b)
         default: return nil
         }

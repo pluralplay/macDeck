@@ -134,7 +134,7 @@ struct PluginManifest: Equatable {
         switch url.pathExtension.lowercased() {
         case "html", "htm": return .html(url)
         case "js", "mjs", "cjs":
-            let v = m["Nodejs"]?["Version"]?.stringValue ?? number(m["Nodejs"]?["Version"]).map { String(Int($0)) } ?? "20"
+            let v = m["Nodejs"]?["Version"]?.stringValue ?? number(m["Nodejs"]?["Version"]).flatMap { $0.isFinite && abs($0) < 1e6 ? String(Int($0)) : nil } ?? "20"
             return .node(url, version: v)
         case "exe", "dll", "bat", "cmd", "ps1": return .unsupported
         default: return .native(url)

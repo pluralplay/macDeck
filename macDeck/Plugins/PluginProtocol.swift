@@ -34,7 +34,7 @@ extension JSONValue {
 
     var intValue: Int? {
         switch self {
-        case .number(let n): return Int(n)
+        case .number(let n): return n.isFinite && abs(n) < 1e15 ? Int(n) : nil
         case .string(let s): return Int(s)
         default: return nil
         }

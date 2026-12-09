@@ -180,3 +180,26 @@ final class PluginProtocolTests: XCTestCase {
         XCTAssertNil(m.propertyInspectorURL(for: m.action(uuid: "a2")!))
     }
 }
+
+final class HostileNumberTests: XCTestCase {
+    func testHugeOrNonFiniteNumbersDoNotTrap() {
+        XCTAssertNil(JSONValue.number(1e30).intValue)
+        XCTAssertNil(JSONValue.number(.infinity).intValue)
+        XCTAssertNil(JSONValue.number(.nan).intValue)
+        XCTAssertEqual(JSONValue.number(2).intValue, 2)
+        XCTAssertEqual(JSONValue.number(1.6).intValue, 1)
+    }
+
+    func testHugeTitleNumberIsShownNotCrashing() {
+        XCTAssertEqual(JSONValue.number(42).titleText, "42")
+        XCTAssertNotNil(JSONValue.number(1e30).titleText)
+    }
+
+    func testManifestWithHugeNodeVersionLoads() throws {
+        let dir = SDKFixtures.tempDir("hostile")
+        let folder = try SDKFixtures.makePlugin(in: dir, uuid: "com.test.big", manifest: #"""
+        {"Name":"Big","Version":"1","CodePath":"index.js","Nodejs":{"Version":1e20},"Actions":[{"UUID":"a"}]}
+        """#, files: ["index.js": ""])
+        XCTAssertNoThrow(try PluginManifest.load(from: folder))
+    }
+}
