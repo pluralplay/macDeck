@@ -5,7 +5,7 @@ final class BundledPluginsTests: XCTestCase {
     func testEveryBundledCatalogEntryShipsInTheAppWithMatchingManifest() throws {
         let catalog = try PluginCatalog.bundled()
         let bundled = catalog.plugins.filter { $0.bundled != nil }
-        XCTAssertEqual(bundled.count, 7)
+        XCTAssertEqual(bundled.count, 7, "Speed Test and Switch Audio are download-only")
         for entry in bundled {
             let folder = try XCTUnwrap(PluginCatalog.bundledFolder(for: entry), entry.uuid)
             let m = try PluginManifest.load(from: folder)

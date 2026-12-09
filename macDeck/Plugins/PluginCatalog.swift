@@ -55,6 +55,35 @@ struct PluginCatalog: Decodable {
     var branch: String
     var plugins: [Entry]
 
+    /// Only catalogs that point at this repository are accepted from the network.
+    static let trustedRepository = "pluralplay/macDeck"
+    /// The latest catalog: the same file as the bundled one, on the repository's main branch.
+    static let remoteURL = URL(string: "https://raw.githubusercontent.com/pluralplay/macDeck/main/macDeck/Resources/PluginCatalog.json")!
+
+    enum RemoteError: Error { case http(Int), untrusted }
+
+    /// Downloads the latest catalog. Rejects one that names another repository or paths outside `Plugins/`.
+    static func fetchLatest(session: URLSession = .shared) async throws -> PluginCatalog {
+        let request = URLRequest(url: remoteURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else { throw RemoteError.http(status) }
+        let catalog = try JSONDecoder().decode(PluginCatalog.self, from: data)
+        guard catalog.repository == trustedRepository, !catalog.plugins.isEmpty,
+              catalog.plugins.allSatisfy({ $0.path.hasPrefix("Plugins/") && !$0.path.contains("..") }) else {
+            throw RemoteError.untrusted
+        }
+        return catalog
+    }
+
+    /// The copy inside the app to install from, unless the catalog lists a newer version than the app carries.
+    static func appCopy(for entry: Entry, in bundle: Bundle = .main) -> URL? {
+        guard let folder = bundledFolder(for: entry, in: bundle),
+              let shipped = try? PluginManifest.load(from: folder),
+              !isNewer(entry.version, than: shipped.version) else { return nil }
+        return folder
+    }
+
     /// The plugin folder shipped inside the app, if this entry is bundled.
     static func bundledFolder(for entry: Entry, in bundle: Bundle = .main) -> URL? {
         guard let name = entry.bundled, !name.contains("/"), !name.hasPrefix("."),

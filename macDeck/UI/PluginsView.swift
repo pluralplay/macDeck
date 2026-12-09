@@ -45,6 +45,7 @@ struct PluginsView: View {
         .frame(minWidth: 640, minHeight: 420)
         .overlay(dropOverlay)
         .onDrop(of: [UTType.fileURL], isTargeted: $dropTargeted, perform: drop)
+        .onAppear { model.refreshCatalog() }
         .sheet(isPresented: $showImport) {
             StreamDockImportView(model: model, library: library, isPresented: $showImport)
         }

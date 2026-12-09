@@ -16,7 +16,7 @@ Open **Plugins…** from the macDeck menu bar icon, or **More Plugins…** at th
 
 | Way | How |
 |---|---|
-| **Catalog** | The *Catalog* tab. Plugins marked as bundled ship with macDeck and install without a download; the rest are downloaded from the [Mirabox plugin repository](https://github.com/MiraboxSpace/StreamDock-Plugins). |
+| **Catalog** | The *Catalog* tab. The list and the plugins come from this repository's [`Plugins`](../../Plugins) folder and refresh each time you open the window. Most plugins also ship inside macDeck and install without a download; a newer version in the repository is downloaded. |
 | **File** | Double-click a `.streamDeckPlugin` file, drag it (or a `.sdPlugin` folder) onto the Plugins window, or use *Install from File…*. |
 | **From Stream Dock** | *Import from Stream Dock…* copies plugins already installed in the vendor app. The vendor's folder is only read, never changed. |
 | **By hand** | Copy a `.sdPlugin` folder to `~/Library/Application Support/macDeck/Plugins/` and reopen the Plugins window. |

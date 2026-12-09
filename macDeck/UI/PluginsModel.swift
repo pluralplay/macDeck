@@ -15,8 +15,10 @@ final class PluginsModel: ObservableObject {
 
     let library: PluginLibrary
     let installer: PluginInstaller
-    let catalog: PluginCatalog?
-    private let downloader: CatalogDownloader?
+    @Published private(set) var catalog: PluginCatalog?
+    private var downloader: CatalogDownloader?
+    private let session: URLSession
+    private var catalogRefreshed: Date?
 
     /// Catalog downloads in flight, by plugin UUID.
     @Published private(set) var downloads: [String: Progress] = [:]
@@ -27,11 +29,28 @@ final class PluginsModel: ObservableObject {
     /// File extensions accepted by drag-and-drop and the open panel.
     static let acceptedExtensions: Set<String> = ["streamdeckplugin", "zip", "sdplugin"]
 
-    init(library: PluginLibrary, installer: PluginInstaller, catalog: PluginCatalog? = try? PluginCatalog.bundled()) {
+    init(library: PluginLibrary, installer: PluginInstaller, catalog: PluginCatalog? = try? PluginCatalog.bundled(),
+         session: URLSession = .shared) {
         self.library = library
         self.installer = installer
+        self.session = session
+        use(catalog)
+    }
+
+    private func use(_ catalog: PluginCatalog?) {
         self.catalog = catalog
-        downloader = catalog.map { CatalogDownloader(catalog: $0, installer: installer) }
+        downloader = catalog.map { CatalogDownloader(repository: $0.repository, branch: $0.branch, session: session, installer: installer) }
+    }
+
+    /// Fetches the latest catalog from GitHub (at most every 10 minutes); keeps the current one if that fails.
+    func refreshCatalog() {
+        if let last = catalogRefreshed, Date().timeIntervalSince(last) < 600 { return }
+        let session = self.session
+        Task { @MainActor [weak self] in
+            guard let latest = try? await PluginCatalog.fetchLatest(session: session), let self = self else { return }
+            self.catalogRefreshed = Date()
+            self.use(latest)
+        }
     }
 
     static var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
@@ -88,7 +107,7 @@ final class PluginsModel: ObservableObject {
     }
 
     func install(_ entry: PluginCatalog.Entry) {
-        if let folder = PluginCatalog.bundledFolder(for: entry) {
+        if let folder = PluginCatalog.appCopy(for: entry) {
             guard downloads[entry.uuid] == nil else { return }
             downloads[entry.uuid] = Progress(done: 0, total: 0)
             message = nil

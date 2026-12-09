@@ -1,12 +1,12 @@
 {
-  "repository": "MiraboxSpace/StreamDock-Plugins",
+  "repository": "pluralplay/macDeck",
   "branch": "main",
   "plugins": [
     {
       "uuid": "com.mirabox.counter",
       "name": "Counter",
       "version": "1.0",
-      "path": "Examples/counter-plugin/com.mirabox.counter.sdPlugin",
+      "path": "Plugins/com.mirabox.counter.sdPlugin",
       "runtime": "html",
       "description": {
         "en": "Counts key presses and shows the number on the key.",
@@ -59,10 +59,7 @@
       "description": {
         "en": "Measures your internet speed and draws the result on the key.",
         "ru": "Измеряет скорость интернета и рисует результат на кнопке."
-      },
-      "exclude": [
-        "plugin/custom_node_modules/@napi-rs/canvas-win32-x64-msvc"
-      ]
+      }
     },
     {
       "uuid": "com.mirabox.streamdock.minecraftstats",
@@ -80,7 +77,7 @@
       "uuid": "com.mirabox.streamdock.twitch_live_streaming",
       "name": "Twitch",
       "version": "1.0.3",
-      "path": "Plugins/Twitch",
+      "path": "Plugins/com.mirabox.streamdock.twitch_live_streaming.sdPlugin",
       "runtime": "node",
       "description": {
         "en": "Chat modes, markers, clips and other Twitch stream controls.",
@@ -92,7 +89,7 @@
       "uuid": "com.local.streamdock.layoutviewer",
       "name": "Layout Viewer",
       "version": "1.0.0",
-      "path": "Examples/layout-viewer-plugin/com.local.streamdock.layoutviewer.sdPlugin",
+      "path": "Plugins/com.local.streamdock.layoutviewer.sdPlugin",
       "runtime": "node",
       "description": {
         "en": "Example: shows each key's row and column.",
@@ -104,7 +101,7 @@
       "uuid": "com.mirabox.streamdock.switchAudio",
       "name": "Switch Audio",
       "version": "1.0.3",
-      "path": "Plugins/StreamdockSwitchAudio/com.mirabox.streamdock.switchAudio.sdPlugin",
+      "path": "Plugins/com.mirabox.streamdock.switchAudio.sdPlugin",
       "runtime": "native",
       "description": {
         "en": "Switches the audio output or input device (Intel binary, runs via Rosetta).",

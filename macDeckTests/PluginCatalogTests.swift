@@ -22,7 +22,7 @@ final class PluginCatalogTests: XCTestCase {
 
     func testBundledCatalogIsComplete() throws {
         let catalog = try PluginCatalog.bundled()
-        XCTAssertEqual(catalog.repository, "MiraboxSpace/StreamDock-Plugins")
+        XCTAssertEqual(catalog.repository, "pluralplay/macDeck")
         XCTAssertEqual(catalog.branch, "main")
         XCTAssertGreaterThanOrEqual(catalog.plugins.count, 8)
         XCTAssertEqual(Set(catalog.plugins.map(\.uuid)).count, catalog.plugins.count, "duplicate uuid")
