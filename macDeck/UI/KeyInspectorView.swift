@@ -74,7 +74,7 @@ struct KeyInspectorView: View {
                 inspectorSection(isPlugin ? L("Plugin Settings") : L("Action")) {
                     if isPlugin { pluginSettings } else { builtInAction }
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
-                        .disabled(config.wrappedValue.action == .none)
+                        .disabled(isPlugin ? !config.wrappedValue.action.isPlugin : config.wrappedValue.action == .none)
                 }
                 Button(L("Clear Key"), role: .destructive) { store.update(key: position, nil) }
                     .disabled(store.key(at: position) == nil)
@@ -134,17 +134,26 @@ struct KeyAppearanceEditor: View {
                 set: { store.update(key: position, $0) })
     }
 
+    /// The plugin tab only appears once a plugin is installed (or the key already uses it).
+    static func modes(pluginsInstalled: Bool, current: KeyStyle) -> [KeyStyle] {
+        pluginsInstalled || current == .plugin ? [.picture, .iconAndText, .plugin] : [.picture, .iconAndText]
+    }
+
+    static func title(_ style: KeyStyle) -> String {
+        switch style {
+        case .picture: return L("Picture")
+        case .iconAndText: return L("Text and Icon")
+        case .plugin: return L("Plugin")
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker(L("Appearance"), selection: Binding(
-                get: { config.wrappedValue.style },
-                set: { config.wrappedValue = config.wrappedValue.switching(to: $0) })) {
-                Text(L("Picture")).tag(KeyStyle.picture)
-                Text(L("Text and Icon")).tag(KeyStyle.iconAndText)
-                Text(L("Plugin")).tag(KeyStyle.plugin)
+            if let host = pluginHost {
+                LibraryObserver(library: host.library) { modePicker(pluginsInstalled: !PluginActionMenu.pickable($0.plugins).isEmpty) }
+            } else {
+                modePicker(pluginsInstalled: false)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             // All layouts are always laid out so the block keeps one height when switching.
             ZStack(alignment: .topLeading) {
                 pictureFields.modeVisible(config.wrappedValue.style == .picture)
@@ -152,6 +161,18 @@ struct KeyAppearanceEditor: View {
                 pluginFields.modeVisible(config.wrappedValue.style == .plugin)
             }
         }
+    }
+
+    private func modePicker(pluginsInstalled: Bool) -> some View {
+        Picker(L("Appearance"), selection: Binding(
+            get: { config.wrappedValue.style },
+            set: { config.wrappedValue = config.wrappedValue.switching(to: $0) })) {
+            ForEach(Self.modes(pluginsInstalled: pluginsInstalled, current: config.wrappedValue.style), id: \.self) {
+                Text(Self.title($0)).tag($0)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     private var pictureFields: some View {
@@ -218,6 +239,13 @@ struct KeyAppearanceEditor: View {
             return nil
         }
     }
+}
+
+/// Re-renders its content when the plugin library changes.
+private struct LibraryObserver<Content: View>: View {
+    @ObservedObject var library: PluginLibrary
+    let content: (PluginLibrary) -> Content
+    var body: some View { content(library) }
 }
 
 private extension View {

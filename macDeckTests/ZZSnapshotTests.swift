@@ -1,0 +1,32 @@
+import XCTest
+import SwiftUI
+@testable import macDeck
+
+final class ZZSnapshotTests: XCTestCase {
+    func testSnapshotEditor() throws {
+        guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
+        var windows: [NSWindow] = []
+        var ids = ""
+        for style in KeyStyle.allCases {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("snap-\(UUID().uuidString)")
+            let store = ProfileStore(directory: dir)
+            let pos = KeyPosition(row: 0, col: 0)
+            store.update(key: pos, store.key(at: pos)!.switching(to: style))
+            let device = DeviceManager()
+            let screens = ScreenDataSource(store: store, observeWorkspace: false)
+            let view = NSHostingView(rootView: EditorView(store: store, device: device, screens: screens, runAction: { _ in })
+                .frame(width: 900, height: 520))
+            view.frame = NSRect(x: 0, y: 0, width: 900, height: 520)
+            let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 900, height: 520), styleMask: [.titled], backing: .buffered, defer: false)
+            w.appearance = NSAppearance(named: .darkAqua)
+            w.contentView = view
+            w.orderFrontRegardless()
+            windows.append(w)
+            ids += "\(style.rawValue) \(w.windowNumber)\n"
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+        try ids.write(toFile: out + "/ids.txt", atomically: true, encoding: .utf8)
+        RunLoop.main.run(until: Date().addingTimeInterval(8))
+        windows.forEach { $0.orderOut(nil) }
+    }
+}

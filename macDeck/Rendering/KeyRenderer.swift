@@ -25,13 +25,15 @@ enum KeyRenderer {
     static func image(for config: KeyConfig?, size: Int, iconsDirectory: URL) -> CGImage {
         let ctx = makeContext(size, size)
         let s = CGFloat(size)
-        guard let config = config else {
+        guard var config = config else {
             ctx.setFillColor(NSColor.black.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
             return ctx.makeImage()!
         }
         if case .plugin = config.action, let look = pluginAppearance?(config) {
             return pluginImage(config, look, size: size)
         }
+        // Plugin mode before a plugin action is picked: the key keeps its previous look.
+        if config.style == .plugin, !config.action.isPlugin { config.style = .iconAndText }
         drawing(ctx) {
             nsColor(config.background).setFill()
             NSRect(x: 0, y: 0, width: s, height: s).fill()

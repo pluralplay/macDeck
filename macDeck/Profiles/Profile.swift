@@ -63,13 +63,12 @@ struct KeyConfig: Codable, Equatable {
         if case .plugin = action { style = .plugin }
     }
 
-    /// The key in another appearance mode. Plugin mode and the built-in actions exclude each other,
-    /// so crossing that line drops the action (a plugin no longer placed anywhere stops).
+    /// The key in another appearance mode. Entering plugin mode changes nothing else until a plugin
+    /// action is picked; leaving it drops a plugin action (a plugin no longer placed anywhere stops).
     func switching(to newStyle: KeyStyle) -> KeyConfig {
         var c = self
-        let wasPlugin = style == .plugin
         c.style = newStyle
-        if (newStyle == .plugin) != wasPlugin { c.action = .none }
+        if newStyle != .plugin, case .plugin = action { c.action = .none }
         return c
     }
 }

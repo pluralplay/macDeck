@@ -75,3 +75,7 @@ struct Hotkey: Codable, Equatable {
         123: "←", 124: "→", 125: "↓", 126: "↑", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟",
     ]
 }
+
+extension ActionConfig {
+    var isPlugin: Bool { if case .plugin = self { return true } else { return false } }
+}

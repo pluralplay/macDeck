@@ -4,11 +4,27 @@ import XCTest
 final class KeyModesTests: XCTestCase {
     let ref = PluginActionRef(pluginUUID: "com.test.p", actionUUID: "com.test.p.a", context: "C")
 
-    func testSwitchingToPluginDropsBuiltInAction() {
+    func testTryingPluginModeAndComingBackLosesNothing() {
         let k = KeyConfig(style: .iconAndText, title: "Finder", action: .openApp(path: "/System/Library/CoreServices/Finder.app"))
         let p = k.switching(to: .plugin)
         XCTAssertEqual(p.style, .plugin)
-        XCTAssertEqual(p.action, .none)
+        XCTAssertEqual(p.action, k.action, "nothing is dropped until a plugin action is picked")
+        XCTAssertEqual(p.switching(to: .iconAndText), k)
+    }
+
+    func testPluginModeBeforeChoosingDrawsTheKeyAsItWas() {
+        let dir = FileManager.default.temporaryDirectory
+        let k = KeyConfig(style: .iconAndText, title: "Finder", symbol: "folder.fill", action: .none)
+        let a = NSBitmapImageRep(cgImage: KeyRenderer.image(for: k, size: 40, iconsDirectory: dir)).representation(using: .png, properties: [:])
+        let b = NSBitmapImageRep(cgImage: KeyRenderer.image(for: k.switching(to: .plugin), size: 40, iconsDirectory: dir)).representation(using: .png, properties: [:])
+        XCTAssertEqual(a, b)
+    }
+
+    func testPluginModeIsOfferedOnlyWithPluginsInstalled() {
+        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: false, current: .iconAndText), [.picture, .iconAndText])
+        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: true, current: .picture), [.picture, .iconAndText, .plugin])
+        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: false, current: .plugin), [.picture, .iconAndText, .plugin],
+                       "a key already in plugin mode keeps its tab")
     }
 
     func testLeavingPluginDropsPluginActionSoThePluginStops() {
@@ -31,7 +47,7 @@ final class KeyModesTests: XCTestCase {
 
     func testPluginModeWithoutActionDrawsBackground() {
         let dir = FileManager.default.temporaryDirectory
-        var k = KeyConfig(style: .plugin, title: "ignored", action: .none)
+        var k = KeyConfig(style: .plugin, title: "", action: .none)
         k.background = RGBColor(r: 0, g: 0, b: 1)
         let img = KeyRenderer.image(for: k, size: 20, iconsDirectory: dir)
         let rep = NSBitmapImageRep(cgImage: img)
