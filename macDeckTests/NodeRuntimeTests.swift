@@ -129,6 +129,14 @@ final class RestartPolicyTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         XCTAssertFalse(ProcessPluginRunner.isMachOExecutable(script))
         XCTAssertFalse(ProcessPluginRunner.isMachOExecutable(URL(fileURLWithPath: "/nope")))
+        // A Mach-O that lost its executable bit in an archive gets it back; scripts don't.
+        let copy = script.deletingLastPathComponent().appendingPathComponent("tool")
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/ls"), to: copy)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: copy.path)
+        XCTAssertFalse(ProcessPluginRunner.isMachOExecutable(copy))
+        XCTAssertTrue(ProcessPluginRunner.prepareNative(copy))
+        XCTAssertTrue(ProcessPluginRunner.isMachOExecutable(copy))
+        XCTAssertFalse(ProcessPluginRunner.prepareNative(script))
     }
 
     func testProcessRunnerSpawnsWithArgumentsAndReportsExit() throws {

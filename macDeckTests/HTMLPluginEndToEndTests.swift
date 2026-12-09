@@ -99,6 +99,29 @@ final class HTMLPluginEndToEndTests: XCTestCase {
         XCTAssertEqual(host.appearance.overrides["E2E-CTX"]?.title, "mac")
     }
 
+    /// Clock plugins tick from hidden pages; their timers must not be throttled.
+    func testHiddenPluginTimersAreNotThrottled() throws {
+        try install("com.test.timer", html: """
+        <html><body><script>
+        function connectElgatoStreamDeckSocket(port, uuid, event) {
+          var ws = new WebSocket('ws://127.0.0.1:' + port), n = 0;
+          ws.onopen = function() { ws.send(JSON.stringify({event: event, uuid: uuid})); };
+          ws.onmessage = function(e) {
+            var m = JSON.parse(e.data);
+            if (m.event !== 'willAppear') return;
+            setInterval(function() { n++; ws.send(JSON.stringify({event: 'setTitle', context: m.context, payload: {title: String(n)}})); }, 100);
+          };
+        }
+        </script></body></html>
+        """)
+        host.start()
+        waitUntil { self.host.appearance.overrides["E2E-CTX"]?.title != nil }
+        let start = Int(host.appearance.overrides["E2E-CTX"]?.title ?? "0") ?? 0
+        RunLoop.main.run(until: Date().addingTimeInterval(3))
+        let ticks = (Int(host.appearance.overrides["E2E-CTX"]?.title ?? "0") ?? 0) - start
+        XCTAssertGreaterThan(ticks, 20, "100 ms timer ran \(ticks) times in 3 s")
+    }
+
     func testPageWithoutEntryPointFails() throws {
         try install("com.test.none", html: "<html><body>nothing</body></html>")
         host.makeRestartPolicy = { RestartPolicy(delays: [], stableAfter: 60) }

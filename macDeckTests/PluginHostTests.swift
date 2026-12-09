@@ -168,6 +168,15 @@ final class PluginHostTests: XCTestCase {
         XCTAssertEqual(store.pluginAction(context: "CTX-X")?.ref.settings, .object([:]))
     }
 
+    func testStreamDockFastImageEventAndIgnoredExtensions() throws {
+        try register()
+        host.receive(#"{"event":"setAcImgTop","context":"\#(ctx)","payload":{"image":"\#(PluginFixtures.pngDataURL(red: 0, green: 0, blue: 1))"}}"#, from: 1)
+        XCTAssertNotNil(host.appearance.overrides[ctx]?.image)
+        host.receive(#"{"event":"exitFullScreen","context":"\#(ctx)"}"#, from: 1)
+        let log = try String(contentsOf: PluginLogs.directory.appendingPathComponent("\(plugin).log"))
+        XCTAssertFalse(log.contains("unsupported event"))
+    }
+
     func testSettingsRoundTripBetweenPluginAndInspector() throws {
         try register()
         host.receive(#"{"event":"registerPropertyInspector","uuid":"\#(ctx)"}"#, from: 2)

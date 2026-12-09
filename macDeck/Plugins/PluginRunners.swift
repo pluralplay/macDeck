@@ -146,13 +146,25 @@ final class ProcessPluginRunner: PluginRunner {
 
     /// Mach-O (thin or fat) executables only; scripts and Windows binaries are skipped.
     static func isMachOExecutable(_ url: URL) -> Bool {
-        guard FileManager.default.isExecutableFile(atPath: url.path),
-              let h = try? FileHandle(forReadingFrom: url) else { return false }
+        FileManager.default.isExecutableFile(atPath: url.path) && isMachO(url)
+    }
+
+    static func isMachO(_ url: URL) -> Bool {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? h.close() }
         let magic = h.readData(ofLength: 4)
         guard magic.count == 4 else { return false }
         let be = magic.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
         return [0xFEEDFACE, 0xFEEDFACF, 0xCEFAEDFE, 0xCFFAEDFE, 0xCAFEBABE, 0xBEBAFECA].contains(be)
+    }
+
+    /// Archives often drop the executable bit; restore it on a plugin's own Mach-O binary.
+    static func prepareNative(_ url: URL) -> Bool {
+        guard isMachO(url) else { return false }
+        if !FileManager.default.isExecutableFile(atPath: url.path) {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        }
+        return FileManager.default.isExecutableFile(atPath: url.path)
     }
 }
 
@@ -206,14 +218,20 @@ enum PluginWebView {
         }
     }
 
-    /// An invisible window that hosts plugin web views so WebKit treats them as on screen.
+    /// A fully transparent, click-through window that hosts plugin web views. It sits on screen (behind everything)
+    /// because WebKit throttles timers of pages in off-screen windows, which would make clock plugins stutter.
     static let hostWindow: NSWindow = {
-        let w = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 200, height: 200), styleMask: .borderless,
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: .borderless,
                          backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
         w.ignoresMouseEvents = true
         w.alphaValue = 0
-        w.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .stationary]
+        w.hasShadow = false
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.sharingType = .none
+        w.isExcludedFromWindowsMenu = true
+        w.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .stationary, .transient]
         return w
     }()
 }
@@ -343,7 +361,7 @@ enum PluginRunnerFactory {
                 return (binary, [PluginLaunch.relativePath(script, to: cwd)], cwd, NodeRuntime.environment(node: binary))
             }
         case .native(let exe):
-            guard ProcessPluginRunner.isMachOExecutable(exe) else {
+            guard ProcessPluginRunner.prepareNative(exe) else {
                 NSLog("macDeck: %@ is not a macOS executable", exe.path)
                 return nil
             }

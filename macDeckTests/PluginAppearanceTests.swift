@@ -144,6 +144,18 @@ final class PluginAppearanceTests: XCTestCase {
         let img = KeyRenderer.image(for: key, size: 85, iconsDirectory: FileManager.default.temporaryDirectory)
         XCTAssertEqual(color(img.cropping(to: CGRect(x: 40, y: 70, width: 4, height: 4))), "red", "image fills the key")
         XCTAssertEqual(img.width, 85)
+        // "center" (Stream Dock) and "middle" (Elgato) put the title in the middle, over a black key.
+        let mid = KeyRenderer.pluginImage(key, PluginKeyAppearance(image: nil, title: "████", titleAlignment: "center"), size: 85)
+        let top = KeyRenderer.pluginImage(key, PluginKeyAppearance(image: nil, title: "████", titleAlignment: "top"), size: 85)
+        func bright(_ img: CGImage, _ y: Int) -> Bool {
+            var px = [UInt8](repeating: 0, count: 4)
+            let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.draw(img.cropping(to: CGRect(x: 42, y: y, width: 1, height: 1))!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return px[0] > 128
+        }
+        XCTAssertTrue(bright(mid, 42)); XCTAssertFalse(bright(mid, 10))
+        XCTAssertTrue(bright(top, 10)); XCTAssertFalse(bright(top, 42))
         let ok = KeyRenderer.pluginImage(key, PluginKeyAppearance(image: nil, title: nil, overlay: .ok), size: 85)
         let greens = stride(from: 20, to: 65, by: 3).flatMap { x in stride(from: 20, to: 65, by: 3).map { (x, $0) } }
             .filter { color(ok.cropping(to: CGRect(x: $0.0, y: $0.1, width: 1, height: 1))) == "green" }

@@ -241,6 +241,8 @@ final class PluginHost: ObservableObject {
 
     func isConnected(_ pluginUUID: String) -> Bool { instances[pluginUUID]?.connection != nil }
 
+    func isInspectorConnected(_ context: String) -> Bool { inspectorsByContext[context] != nil }
+
     // MARK: - Incoming
 
     func connectionClosed(_ conn: ConnectionID) {
@@ -318,7 +320,8 @@ final class PluginHost: ObservableObject {
         case "setTitle":
             guard let loc = loc else { return }
             appearance.setTitle(msg.payload?["title"]?.titleString, state: msg.payload?["state"]?.intValue, context: loc.ref.context)
-        case "setImage":
+        case "setImage", "setAcImgTop":
+            // setAcImgTop: Stream Dock's fast image update (animated clocks).
             guard let loc = loc else { return }
             setImage(msg.payload?["image"]?.stringValue, state: msg.payload?["state"]?.intValue, context: loc.ref.context, manifest: manifest)
         case "setState":
@@ -361,9 +364,10 @@ final class PluginHost: ObservableObject {
             openURL(url)
         case "logMessage":
             log(pluginUUID, msg.payload?["message"]?.stringValue ?? "")
-        case "switchToProfile", "triggerKey", "setBackground", "stopBackground", "getUserInfo", "setFeedback",
-             "setFeedbackLayout", "setTriggerDescription", "registrationScreenSaverEvent", "unRegistrationScreenSaverEvent":
-            // Touch strips, dials, wallpapers and vendor profiles don't exist on the 293S.
+        case "switchToProfile", "triggerKey", "setBackground", "setBackGround", "stopBackground", "getUserInfo", "setFeedback",
+             "setFeedbackLayout", "setTriggerDescription", "registrationScreenSaverEvent", "unRegistrationScreenSaverEvent",
+             "exitFullScreen", "openTouchbarSecondaryMenu", "exitTouchbarSecondaryMenu", "enterGatheringEvent":
+            // Touch strips, dials, wallpapers, full-screen modes and vendor profiles don't exist on the 293S.
             break
         default:
             log(pluginUUID, "unsupported event: \(msg.event)")

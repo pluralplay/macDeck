@@ -90,7 +90,7 @@ enum KeyRenderer {
         let y: CGFloat
         switch alignment {
         case "top": y = s - h - s * 0.05
-        case "middle": y = (s - h) / 2
+        case "middle", "center": y = (s - h) / 2
         default: y = s * 0.05
         }
         (text as NSString).draw(with: NSRect(x: 3, y: y, width: s - 6, height: h), options: [.usesLineFragmentOrigin], attributes: attrs)
