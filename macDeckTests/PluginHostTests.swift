@@ -287,6 +287,28 @@ final class PluginHostTests: XCTestCase {
         XCTAssertEqual(transport.messages(to: 1, "titleParametersDidChange").last?["payload"]?["title"], .string("Mine"))
     }
 
+    func testMonitoredApplicationsAndWake() throws {
+        let me = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        try PluginFixtures.makePlugin(in: library.directory, uuid: "com.test.mon", manifest: """
+        {"Name":"Mon","Version":"1","CodePath":"i.html","ApplicationsToMonitor":{"mac":["\(me)"]},"Actions":[{"UUID":"com.test.mon.a"}]}
+        """)
+        library.reload()
+        place("CTX-MON", action: "com.test.mon.a", at: KeyPosition(row: 2, col: 0), plugin: "com.test.mon")
+        try register(conn: 1)
+        let uuid = try XCTUnwrap(host.instanceUUID(for: "com.test.mon"))
+        host.receive(#"{"event":"registerPlugin","uuid":"\#(uuid)"}"#, from: 3)
+        XCTAssertEqual(transport.messages(to: 3, "applicationDidLaunch").first?["payload"]?["application"], .string(me), "already running")
+        XCTAssertTrue(transport.messages(to: 1, "applicationDidLaunch").isEmpty, "only plugins that monitor the app")
+
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.post(name: NSWorkspace.didTerminateApplicationNotification, object: NSWorkspace.shared,
+                userInfo: [NSWorkspace.applicationUserInfoKey: NSRunningApplication.current])
+        XCTAssertEqual(transport.messages(to: 3, "applicationDidTerminate").count, 1)
+        nc.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+        XCTAssertEqual(transport.events(to: 1).filter { $0 == "systemDidWakeUp" }.count, 1)
+        XCTAssertEqual(transport.events(to: 3).filter { $0 == "systemDidWakeUp" }.count, 1)
+    }
+
     func testDeviceConnectBroadcast() throws {
         try register()
         transport.sent.removeAll()

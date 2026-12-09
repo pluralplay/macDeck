@@ -13,7 +13,9 @@ final class PluginEditorTests: XCTestCase {
         let folder = try PluginFixtures.makePlugin(in: plugins, uuid: "com.test.pick", manifest: #"""
         {"Name":"Pick","Version":"1","CodePath":"i.html","PropertyInspectorPath":"pi.html",
          "Actions":[{"UUID":"com.test.pick.shown","Name":"Shown","Settings":{"mode":"a"},"States":[{"Image":"img/key"}]},
-                    {"UUID":"com.test.pick.hidden","VisibleInActionsList":false}]}
+                    {"UUID":"com.test.pick.hidden","VisibleInActionsList":false},
+                    {"UUID":"com.test.pick.knob","Controllers":["Knob"]},
+                    {"UUID":"com.test.pick.both","Controllers":["Keypad","Information"]}]}
         """#, files: ["i.html": "", "en.json": #"{"com.test.pick.shown":{"Name":"Shown EN"}}"#])
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("img"), withIntermediateDirectories: true)
         try PluginAppearanceTests.pngData(PluginAppearanceTests.solid(1, 0, 0)).write(to: folder.appendingPathComponent("img/key.png"))
@@ -28,7 +30,7 @@ final class PluginEditorTests: XCTestCase {
     func testPickableHidesInvisibleActionsAndUnrunnablePlugins() {
         let groups = PluginActionMenu.pickable(library.plugins)
         XCTAssertEqual(groups.map(\.0.uuid), ["com.test.pick"])
-        XCTAssertEqual(groups.first?.1.map(\.uuid), ["com.test.pick.shown"])
+        XCTAssertEqual(groups.first?.1.map(\.uuid), ["com.test.pick.shown", "com.test.pick.both"], "knob-only and hidden actions don't fit a key")
     }
 
     func testPickingAnActionCreatesAFreshInstance() throws {

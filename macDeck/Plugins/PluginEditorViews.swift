@@ -18,9 +18,14 @@ struct PluginActionMenu: View {
     @ObservedObject var library: PluginLibrary
     let onPick: (PluginManifest, PluginManifest.Action) -> Void
 
+    /// Actions that fit a key: listed, and either no controllers declared or "Keypad" among them (not knob/touch-only).
+    static func fitsKey(_ a: PluginManifest.Action) -> Bool {
+        a.visibleInActionsList && (a.controllers.isEmpty || a.controllers.contains { $0.caseInsensitiveCompare("Keypad") == .orderedSame })
+    }
+
     static func pickable(_ plugins: [PluginManifest]) -> [(PluginManifest, [PluginManifest.Action])] {
         plugins.filter { $0.supportsMac && $0.runtime != .unsupported }
-            .map { ($0, $0.actions.filter(\.visibleInActionsList)) }
+            .map { ($0, $0.actions.filter(fitsKey)) }
             .filter { !$0.1.isEmpty }
             .sorted { $0.0.localizedName(language: PluginLanguage.current).localizedCaseInsensitiveCompare($1.0.localizedName(language: PluginLanguage.current)) == .orderedAscending }
     }
