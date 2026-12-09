@@ -46,31 +46,33 @@ jobs:
           echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       # Not signed with a Developer ID yet: the app gets an ad-hoc signature,
-      # which Apple Silicon needs to run it at all. Universal: arm64 + x86_64.
-      - name: Build universal Release
+      # which Apple Silicon needs to run it at all. One build per architecture.
+      - name: Build Release (arm64, x86_64)
         run: |
-          status=0
-          xcodebuild build -scheme macDeck -configuration Release -derivedDataPath build/release \
-            -destination 'generic/platform=macOS' ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
-            MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
-            > build.log 2>&1 || status=$?
-          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | tail -40 || true
-          [ $status -eq 0 ] || exit $status
-          app=build/release/Build/Products/Release/macDeck.app
-          lipo -info "$app/Contents/MacOS/macDeck"
-          codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier"
+          for arch in arm64 x86_64; do
+            status=0
+            xcodebuild build -scheme macDeck -configuration Release -derivedDataPath "build/$arch" \
+              -destination 'generic/platform=macOS' ARCHS=$arch ONLY_ACTIVE_ARCH=NO \
+              CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
+              MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
+              > "build-$arch.log" 2>&1 || status=$?
+            grep -E "error:|BUILD (SUCCEEDED|FAILED)" "build-$arch.log" | tail -40 || true
+            [ $status -eq 0 ] || exit $status
+            app="build/$arch/Build/Products/Release/macDeck.app"
+            lipo -info "$app/Contents/MacOS/macDeck"
+            codesign --verify --deep "$app"
+          done
 
-      - name: Package
+      - name: Package DMGs
         id: package
         run: |
           name="macDeck-${{ steps.version.outputs.version }}"
           [[ "$GITHUB_REF" == refs/tags/v* ]] || name="$name-${{ steps.version.outputs.sha }}"
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent build/release/Build/Products/Release/macDeck.app "dist/$name.zip"
-          (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
+          scripts/make-dmg.sh build/arm64/Build/Products/Release/macDeck.app "dist/$name-apple-silicon.dmg"
+          scripts/make-dmg.sh build/x86_64/Build/Products/Release/macDeck.app "dist/$name-intel.dmg"
+          (cd dist && shasum -a 256 *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          ls -la dist
 
       - uses: actions/upload-artifact@v7
         with:
@@ -101,12 +103,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'NOTES'
-          One universal app for Apple Silicon and Intel, macOS 12 or newer.
-          Одно приложение для Apple Silicon и Intel, macOS 12 или новее.
+          macOS 12 or newer. Pick the DMG for your Mac: **apple-silicon** (M1 and later) or **intel**.
+          macOS 12 или новее. Выберите DMG под свой Mac: **apple-silicon** (M1 и новее) или **intel**.
 
-          **Not signed with an Apple Developer ID yet.** Unzip, move `macDeck.app` to Applications, then either click
+          **Not signed with an Apple Developer ID yet.** Open the DMG, drag macDeck to Applications, then either click
           **Open Anyway** in *System Settings → Privacy & Security*, or run once:
-          **Пока не подписано Apple Developer ID.** Распакуйте, перенесите `macDeck.app` в «Программы», затем нажмите
+          **Пока не подписано Apple Developer ID.** Откройте DMG, перетащите macDeck в «Программы», затем нажмите
           **Всё равно открыть** в *Системные настройки → Конфиденциальность и безопасность* или выполните один раз:
 
           ```sh

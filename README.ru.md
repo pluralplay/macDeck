@@ -61,9 +61,9 @@ macDeck не прошивает устройства. Перепрошивка �
 
 ## Скачать
 
-Скачайте `macDeck-<version>.zip` из **[последнего релиза](https://github.com/pluralplay/macDeck/releases/latest)** и распакуйте. Одно приложение для Mac на Apple Silicon и на Intel.
+Скачайте DMG под свой Mac из **[последнего релиза](https://github.com/pluralplay/macDeck/releases/latest)**: `macDeck-<version>-apple-silicon.dmg` для M1 и новее, `macDeck-<version>-intel.dmg` для Intel. Не знаете какой? Меню Apple → *Об этом Mac*: «Чип: Apple M…» значит Apple Silicon.
 
-Сборки **пока не подписаны Apple Developer ID**, поэтому при первом запуске macOS откажется открывать приложение. Перенесите `macDeck.app` в «Программы», затем:
+Сборки **пока не подписаны Apple Developer ID**, поэтому при первом запуске macOS откажется открывать приложение. Откройте DMG, перетащите macDeck в «Программы», затем:
 
 - откройте *Системные настройки → Конфиденциальность и безопасность*, пролистайте вниз и нажмите **Всё равно открыть** напротив macDeck, или
 - один раз выполните в Терминале: `xattr -dr com.apple.quarantine /Applications/macDeck.app`

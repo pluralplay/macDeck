@@ -61,9 +61,9 @@ Writing your own plugin, or wondering how to install one? See the **[plugin guid
 
 ## Download
 
-Download `macDeck-<version>.zip` from the **[latest release](https://github.com/pluralplay/macDeck/releases/latest)** and unzip it. One app for both Apple Silicon and Intel Macs.
+Get the DMG for your Mac from the **[latest release](https://github.com/pluralplay/macDeck/releases/latest)**: `macDeck-<version>-apple-silicon.dmg` for M1 and later, `macDeck-<version>-intel.dmg` for Intel. Not sure which? Apple menu → *About This Mac*: "Chip: Apple M…" means Apple Silicon.
 
-The builds are **not signed with an Apple Developer ID yet**, so macOS will refuse to open the app the first time. Move `macDeck.app` to Applications, then either:
+The builds are **not signed with an Apple Developer ID yet**, so macOS will refuse to open the app the first time. Open the DMG, drag macDeck to Applications, then either:
 
 - open *System Settings → Privacy & Security*, scroll down and click **Open Anyway** next to macDeck, or
 - run once in Terminal: `xattr -dr com.apple.quarantine /Applications/macDeck.app`
