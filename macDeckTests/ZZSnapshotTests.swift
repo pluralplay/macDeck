@@ -7,7 +7,7 @@ final class ZZSnapshotTests: XCTestCase {
         guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
         var windows: [NSWindow] = []
         var ids = ""
-        for style in KeyStyle.allCases {
+        for style in [KeyStyle.picture, .iconAndText] {
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("snap-\(UUID().uuidString)")
             let store = ProfileStore(directory: dir)
             let pos = KeyPosition(row: 0, col: 0)
@@ -15,9 +15,9 @@ final class ZZSnapshotTests: XCTestCase {
             let device = DeviceManager()
             let screens = ScreenDataSource(store: store, observeWorkspace: false)
             let view = NSHostingView(rootView: EditorView(store: store, device: device, screens: screens, runAction: { _ in })
-                .frame(width: 900, height: 520))
-            view.frame = NSRect(x: 0, y: 0, width: 900, height: 520)
-            let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 900, height: 520), styleMask: [.titled], backing: .buffered, defer: false)
+                .frame(width: 1000, height: 760))
+            view.frame = NSRect(x: 0, y: 0, width: 1000, height: 760)
+            let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1000, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
             w.appearance = NSAppearance(named: .darkAqua)
             w.contentView = view
             w.orderFrontRegardless()

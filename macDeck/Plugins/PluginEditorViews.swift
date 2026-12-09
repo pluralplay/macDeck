@@ -14,10 +14,8 @@ extension EnvironmentValues {
 }
 
 /// "Plugin Actions" menu: plugin → action, localized, honoring `VisibleInActionsList`.
-struct PluginActionMenu: View {
-    @ObservedObject var library: PluginLibrary
-    let onPick: (PluginManifest, PluginManifest.Action) -> Void
-
+/// Which plugin actions fit a key, and the key a picked action becomes.
+enum PluginActionMenu {
     /// Actions that fit a key: listed, and either no controllers declared or "Keypad" among them (not knob/touch-only).
     static func fitsKey(_ a: PluginManifest.Action) -> Bool {
         a.visibleInActionsList && (a.controllers.isEmpty || a.controllers.contains { $0.caseInsensitiveCompare("Keypad") == .orderedSame })
@@ -28,22 +26,6 @@ struct PluginActionMenu: View {
             .map { ($0, $0.actions.filter(fitsKey)) }
             .filter { !$0.1.isEmpty }
             .sorted { $0.0.localizedName(language: PluginLanguage.current).localizedCaseInsensitiveCompare($1.0.localizedName(language: PluginLanguage.current)) == .orderedAscending }
-    }
-
-    var body: some View {
-        let lang = PluginLanguage.current
-        let groups = Self.pickable(library.plugins)
-        Menu(L("Choose Plugin Action…")) {
-            ForEach(groups, id: \.0.uuid) { plugin, actions in
-                Menu(plugin.localizedName(language: lang)) {
-                    ForEach(actions) { action in
-                        Button(plugin.localizedActionName(action, language: lang)) { onPick(plugin, action) }
-                    }
-                }
-            }
-        }
-        .disabled(groups.isEmpty)
-        .help(groups.isEmpty ? L("No plugins installed") : L("Assign an action from an installed plugin"))
     }
 
     /// A key config for a freshly picked plugin action; the manifest image is kept as a fallback icon.

@@ -101,8 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showEditor() {
-        windows.show(id: "editor", title: L("macDeck Editor"), size: NSSize(width: 900, height: 520)) {
-            EditorView(store: store, device: device, screens: screens, runAction: { [weak self] in self?.runner.run($0) })
+        windows.show(id: "editor", title: L("macDeck Editor"), size: NSSize(width: 1000, height: 760)) {
+            EditorView(store: store, device: device, screens: screens, runAction: { [weak self] in self?.runner.run($0) },
+                       openPlugins: { [weak self] in self?.showPlugins() })
                 .environment(\.pluginHost, pluginHost)
         }
     }

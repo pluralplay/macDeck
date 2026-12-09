@@ -24,4 +24,7 @@ final class PluginLibrary: ObservableObject {
     }
 
     func plugin(uuid: String) -> PluginManifest? { plugins.first { $0.uuid == uuid } }
+
+    /// Stand-in where no plugin host exists (unit tests, previews).
+    static let empty = PluginLibrary(directory: FileManager.default.temporaryDirectory.appendingPathComponent("macdeck-no-plugins", isDirectory: true))
 }

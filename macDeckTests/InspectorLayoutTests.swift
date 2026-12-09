@@ -27,10 +27,9 @@ final class InspectorLayoutTests: XCTestCase {
         XCTAssertEqual(height(style: .picture), height(style: .iconAndText), accuracy: 0.5)
     }
 
-    func testAppearanceBlockKeepsHeightInAllThreeModes() {
+    func testAppearanceBlockKeepsHeightWhenSwitchingModes() {
         let p = appearanceHeight(style: .picture)
         XCTAssertGreaterThan(p, 50)
         XCTAssertEqual(p, appearanceHeight(style: .iconAndText), accuracy: 0.5)
-        XCTAssertEqual(p, appearanceHeight(style: .plugin), accuracy: 0.5)
     }
 }

@@ -62,22 +62,30 @@ struct KeyInspectorView: View {
                 set: { store.update(key: position, $0) })
     }
 
-    private var isPlugin: Bool { config.wrappedValue.style == .plugin }
+    private var isPlugin: Bool { config.wrappedValue.action.isPlugin }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
-                inspectorSection(L("Appearance")) {
-                    KeyAppearanceEditor(store: store, position: position)
-                }
-                inspectorSection(isPlugin ? L("Plugin Settings") : L("Action")) {
-                    if isPlugin { pluginSettings } else { builtInAction }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(String(format: L("Key %d"), position.index + 1)).font(.headline)
+                    Spacer()
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
-                        .disabled(isPlugin ? !config.wrappedValue.action.isPlugin : config.wrappedValue.action == .none)
+                        .disabled(config.wrappedValue.action == .none)
+                    Button(L("Clear Key"), role: .destructive) { store.update(key: position, nil) }
+                        .disabled(store.key(at: position) == nil)
                 }
-                Button(L("Clear Key"), role: .destructive) { store.update(key: position, nil) }
-                    .disabled(store.key(at: position) == nil)
+                HStack(alignment: .top, spacing: 20) {
+                    inspectorSection(L("Appearance")) {
+                        KeyAppearanceEditor(store: store, position: position)
+                    }
+                    .frame(width: 280)
+                    Divider()
+                    inspectorSection(isPlugin ? L("Plugin Settings") : L("Action")) {
+                        if isPlugin { pluginSettings } else { builtInAction }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
             }
             .padding(18)
         }
@@ -98,7 +106,7 @@ struct KeyInspectorView: View {
         if let host = pluginHost, case .plugin(let ref) = config.wrappedValue.action {
             PluginActionPanel(host: host, ref: ref)
         } else {
-            Text(L("Choose a plugin action above.")).font(.caption).foregroundColor(.secondary)
+            Text(L("Plugins are not available.")).foregroundColor(.secondary)
         }
     }
 
@@ -127,52 +135,32 @@ private func inspectorSection<C: View>(_ title: String, @ViewBuilder _ content: 
 struct KeyAppearanceEditor: View {
     @ObservedObject var store: ProfileStore
     let position: KeyPosition
-    @Environment(\.pluginHost) private var pluginHost
 
     private var config: Binding<KeyConfig> {
         Binding(get: { store.key(at: position) ?? KeyConfig(title: "", action: .none) },
                 set: { store.update(key: position, $0) })
     }
 
-    /// The plugin tab only appears once a plugin is installed (or the key already uses it).
-    static func modes(pluginsInstalled: Bool, current: KeyStyle) -> [KeyStyle] {
-        pluginsInstalled || current == .plugin ? [.picture, .iconAndText, .plugin] : [.picture, .iconAndText]
-    }
-
-    static func title(_ style: KeyStyle) -> String {
-        switch style {
-        case .picture: return L("Picture")
-        case .iconAndText: return L("Text and Icon")
-        case .plugin: return L("Plugin")
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let host = pluginHost {
-                LibraryObserver(library: host.library) { modePicker(pluginsInstalled: !PluginActionMenu.pickable($0.plugins).isEmpty) }
+            if config.wrappedValue.action.isPlugin {
+                pluginFields
             } else {
-                modePicker(pluginsInstalled: false)
-            }
-            // All layouts are always laid out so the block keeps one height when switching.
-            ZStack(alignment: .topLeading) {
-                pictureFields.modeVisible(config.wrappedValue.style == .picture)
-                iconFields.modeVisible(config.wrappedValue.style == .iconAndText)
-                pluginFields.modeVisible(config.wrappedValue.style == .plugin)
-            }
-        }
-    }
-
-    private func modePicker(pluginsInstalled: Bool) -> some View {
-        Picker(L("Appearance"), selection: Binding(
-            get: { config.wrappedValue.style },
-            set: { config.wrappedValue = config.wrappedValue.switching(to: $0) })) {
-            ForEach(Self.modes(pluginsInstalled: pluginsInstalled, current: config.wrappedValue.style), id: \.self) {
-                Text(Self.title($0)).tag($0)
+                Picker(L("Appearance"), selection: Binding(
+                    get: { config.wrappedValue.style },
+                    set: { config.wrappedValue = config.wrappedValue.switching(to: $0) })) {
+                    Text(L("Picture")).tag(KeyStyle.picture)
+                    Text(L("Text and Icon")).tag(KeyStyle.iconAndText)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                // Both layouts are always laid out so the block keeps one height when switching.
+                ZStack(alignment: .topLeading) {
+                    pictureFields.modeVisible(config.wrappedValue.style == .picture)
+                    iconFields.modeVisible(config.wrappedValue.style == .iconAndText)
+                }
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
     }
 
     private var pictureFields: some View {
@@ -211,14 +199,6 @@ struct KeyAppearanceEditor: View {
 
     private var pluginFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let host = pluginHost {
-                PluginActionMenu(library: host.library) { plugin, action in
-                    config.wrappedValue = PluginActionMenu.keyConfig(from: config.wrappedValue, plugin: plugin, action: action,
-                                                                     iconsDirectory: store.iconsDirectory)
-                }
-            } else {
-                Text(L("No plugins installed")).foregroundColor(.secondary)
-            }
             Text(L("The plugin draws the picture and the title.")).font(.caption).foregroundColor(.secondary)
             ColorSwatch(title: L("Background"), color: config.background)
             ColorSwatch(title: L("Title"), color: config.titleColor)
@@ -239,13 +219,6 @@ struct KeyAppearanceEditor: View {
             return nil
         }
     }
-}
-
-/// Re-renders its content when the plugin library changes.
-private struct LibraryObserver<Content: View>: View {
-    @ObservedObject var library: PluginLibrary
-    let content: (PluginLibrary) -> Content
-    var body: some View { content(library) }
 }
 
 private extension View {

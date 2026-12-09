@@ -59,8 +59,8 @@ struct KeyConfig: Codable, Equatable {
         } else {
             style = .iconAndText
         }
-        // Plugin keys saved before the plugin mode existed.
-        if case .plugin = action { style = .plugin }
+        // Plugin mode follows the action: plugin actions draw as plugins, anything else never does.
+        if case .plugin = action { style = .plugin } else if style == .plugin { style = .iconAndText }
     }
 
     /// The key in another appearance mode. Entering plugin mode changes nothing else until a plugin

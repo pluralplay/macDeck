@@ -20,25 +20,6 @@ final class KeyModesTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 
-    func testPluginModeIsOfferedOnlyWithPluginsInstalled() {
-        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: false, current: .iconAndText), [.picture, .iconAndText])
-        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: true, current: .picture), [.picture, .iconAndText, .plugin])
-        XCTAssertEqual(KeyAppearanceEditor.modes(pluginsInstalled: false, current: .plugin), [.picture, .iconAndText, .plugin],
-                       "a key already in plugin mode keeps its tab")
-    }
-
-    func testLeavingPluginDropsPluginActionSoThePluginStops() {
-        let k = KeyConfig(style: .plugin, title: "", action: .plugin(ref))
-        let t = k.switching(to: .iconAndText)
-        XCTAssertEqual(t.style, .iconAndText)
-        XCTAssertEqual(t.action, .none)
-    }
-
-    func testSwitchingBetweenPictureAndTextKeepsAction() {
-        let k = KeyConfig(style: .picture, title: "", action: .media(.playPause))
-        XCTAssertEqual(k.switching(to: .iconAndText).action, .media(.playPause))
-    }
-
     func testSavedPluginKeyLoadsInPluginMode() throws {
         let old = KeyConfig(style: .iconAndText, title: "", action: .plugin(ref))
         let loaded = try JSONDecoder().decode(KeyConfig.self, from: JSONEncoder().encode(old))

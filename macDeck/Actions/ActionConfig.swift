@@ -23,7 +23,7 @@ struct PluginActionRef: Codable, Equatable {
     var state: Int = 0
 }
 
-enum PageTarget: Codable, Equatable {
+enum PageTarget: Codable, Hashable {
     case next
     case previous
     case index(Int)

@@ -193,3 +193,10 @@
 "Choose a plugin action above." = "Выберите действие плагина выше.";
 "The plugin draws the picture and the title." = "Картинку и подпись рисует плагин.";
 "Choose Plugin Action…" = "Выбрать действие плагина…";
+"Media" = "Медиа";
+"Search actions" = "Поиск действий";
+"Nothing found" = "Ничего не найдено";
+"More Plugins…" = "Ещё плагины…";
+"Drag onto a key, or double-click to put it on the selected key" = "Перетащите на кнопку или дважды щёлкните, чтобы поставить на выбранную";
+"Plugins are not available." = "Плагины недоступны.";
+"General" = "Основные";

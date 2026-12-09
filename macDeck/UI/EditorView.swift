@@ -12,34 +12,60 @@ struct EditorView: View {
     @ObservedObject var device: DeviceManager
     let screens: ScreenDataSource
     let runAction: (ActionConfig) -> Void
+    var openPlugins: () -> Void = {}
+    @Environment(\.pluginHost) private var pluginHost
     @State private var selected: EditorSelection? = .key(KeyPosition(row: 0, col: 0))
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                PageBar(store: store)
-                DeviceGridView(store: store, screens: screens, selected: $selected)
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 14) {
+                    PageBar(store: store)
+                    DeviceGridView(store: store, screens: screens, selected: $selected, onDropItem: place)
+                }
+                .padding(18)
+                Divider()
+                Group {
+                    switch selected {
+                    case .key(let pos):
+                        KeyInspectorView(store: store, position: pos, runAction: runAction)
+                            .id("\(store.currentPage.id)-\(pos.index)")
+                    case .screen(let i):
+                        ScreenInspectorView(store: store, index: i)
+                            .id("screen-\(i)")
+                    case nil:
+                        Text(L("Select a key")).foregroundColor(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Divider()
                 Text(statusText).font(.footnote).foregroundColor(.secondary)
+                    .padding(.horizontal, 18).padding(.vertical, 8)
             }
-            .padding(18)
-            .frame(minWidth: 560)
+            .frame(minWidth: 640)
             Divider()
             Group {
-                switch selected {
-                case .key(let pos):
-                    KeyInspectorView(store: store, position: pos, runAction: runAction)
-                        .id("\(store.currentPage.id)-\(pos.index)")
-                case .screen(let i):
-                    ScreenInspectorView(store: store, index: i)
-                        .id("screen-\(i)")
-                case nil:
-                    Text(L("Select a key")).foregroundColor(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let host = pluginHost {
+                    ActionPaletteView(library: host.library, onApply: applyToSelected, openPlugins: openPlugins)
+                } else {
+                    ActionPaletteView(library: PluginLibrary.empty, onApply: applyToSelected, openPlugins: openPlugins)
                 }
             }
-            .frame(width: 320)
+            .frame(width: 260)
         }
-        .frame(minHeight: 460)
+        .frame(minHeight: 700)
+    }
+
+    /// Replaces the key with a fresh one for the dropped action and selects it.
+    private func place(_ item: PaletteItem, at pos: KeyPosition) {
+        let library = pluginHost?.library ?? PluginLibrary.empty
+        guard let config = ActionPalette.keyConfig(for: item, library: library, iconsDirectory: store.iconsDirectory) else { return }
+        store.update(key: pos, config)
+        selected = .key(pos)
+    }
+
+    private func applyToSelected(_ item: PaletteItem) {
+        if case .key(let pos) = selected { place(item, at: pos) }
     }
 
     private var statusText: String {
@@ -113,6 +139,7 @@ struct DeviceGridView: View {
     /// Not observed here: only the screen column redraws on clock and stats ticks.
     let screens: ScreenDataSource
     @Binding var selected: EditorSelection?
+    var onDropItem: (PaletteItem, KeyPosition) -> Void = { _, _ in }
     private let tile: CGFloat = 76
 
     var body: some View {
@@ -143,10 +170,14 @@ struct DeviceGridView: View {
             .onDrag { NSItemProvider(object: "\(pos.index)" as NSString) }
             .onDrop(of: ["public.text"], isTargeted: nil) { providers in
                 providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
-                    guard let s = obj as? String, let from = Int(s), (0..<KeyPosition.count).contains(from) else { return }
+                    guard let s = obj as? String else { return }
                     DispatchQueue.main.async {
-                        store.swapKeys(KeyPosition(index: from), pos)
-                        selected = .key(pos)
+                        if let item = PaletteItem(dragID: s) {
+                            onDropItem(item, pos)
+                        } else if let from = Int(s), (0..<KeyPosition.count).contains(from) {
+                            store.swapKeys(KeyPosition(index: from), pos)
+                            selected = .key(pos)
+                        }
                     }
                 }
                 return true
