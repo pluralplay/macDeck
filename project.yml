@@ -21,9 +21,10 @@ targets:
     platform: macOS
     sources:
       - path: macDeck
-      - path: Plugins
-        type: folder
-        buildPhase: resources
+    postCompileScripts:
+      - name: Copy bundled plugins
+        script: '"$SRCROOT/Scripts/copy-bundled-plugins.sh"'
+        basedOnDependencyAnalysis: false
     info:
       path: macDeck/Resources/Info.plist
       properties:

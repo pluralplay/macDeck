@@ -14,6 +14,13 @@ final class BundledPluginsTests: XCTestCase {
         }
     }
 
+    func testAppCarriesOnlyTheBundledPlugins() throws {
+        let catalog = try PluginCatalog.bundled()
+        let dir = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("Plugins")
+        let shipped = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".sdPlugin") }
+        XCTAssertEqual(Set(shipped), Set(catalog.plugins.compactMap(\.bundled)), "download-only plugins must stay out of the app")
+    }
+
     func testRemoteEntriesHaveNoBundledFolder() throws {
         let entry = PluginCatalog.Entry(uuid: "x.y", name: "X", version: "1", path: "Plugins/x", runtime: .html, descriptions: [:])
         XCTAssertNil(PluginCatalog.bundledFolder(for: entry))
