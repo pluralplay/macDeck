@@ -447,8 +447,9 @@ final class PluginHost: ObservableObject {
     }
 
     private func sendAppear(_ v: VisibleAction, conn: ConnectionID) {
-        send(SDKOutgoing.actionEvent("willAppear", action: v.ref.actionUUID, context: v.context, device: device.id,
-                                     settings: v.ref.settings, coordinates: v.coordinates, state: v.ref.state), to: conn)
+        let ref = store.pluginAction(context: v.context)?.ref ?? v.ref
+        send(SDKOutgoing.actionEvent("willAppear", action: ref.actionUUID, context: v.context, device: device.id,
+                                     settings: ref.settings, coordinates: v.coordinates, state: ref.state), to: conn)
         sendTitleParameters(v, conn: conn)
     }
 

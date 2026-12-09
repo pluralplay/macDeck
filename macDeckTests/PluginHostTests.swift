@@ -103,6 +103,14 @@ final class PluginHostTests: XCTestCase {
         XCTAssertEqual(host.statuses[plugin], .running)
     }
 
+    func testAppearCarriesLatestSettings() throws {
+        host.start()
+        store.updatePluginAction(context: ctx) { $0.settings = .object(["fresh": .bool(true)]) }
+        let uuid = try XCTUnwrap(host.instanceUUID(for: plugin))
+        host.receive(#"{"event":"registerPlugin","uuid":"\#(uuid)"}"#, from: 1)
+        XCTAssertEqual(transport.messages(to: 1, "willAppear").first?["payload"]?["settings"]?["fresh"], .bool(true))
+    }
+
     func testUnknownRegistrationIsClosed() {
         host.start()
         host.receive(#"{"event":"registerPlugin","uuid":"bogus"}"#, from: 7)
