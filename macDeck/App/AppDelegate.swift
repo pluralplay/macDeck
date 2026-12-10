@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    static let settingsHeight: CGFloat = 600
+    static let settingsHeight: CGFloat = 680
 
     func showSettings() {
         windows.show(id: "settings", title: L("macDeck Settings"), size: NSSize(width: 460, height: Self.settingsHeight), resizable: false) {

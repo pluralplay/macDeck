@@ -9,37 +9,41 @@ struct SettingsView: View {
     private let initialLanguage = AppLanguage.current
 
     var body: some View {
-        Form {
-            Section {
-                HStack {
-                    Text(L("Brightness"))
-                    Slider(value: Binding(get: { Double(store.profile.brightness) },
-                                          set: { store.setBrightness(Int($0)) }), in: 0...100, step: 5)
-                    Text("\(store.profile.brightness)%").monospacedDigit().frame(width: 44, alignment: .trailing)
-                }
-            }
-            Section {
-                BootLogoSection(device: device)
-            }
-            Section {
-                Picker(L("Language"), selection: $language) {
-                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
-                }
-                .onChange(of: language) { $0.apply() }
-                if language != initialLanguage {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                SettingsBlock(title: L("Device"), systemImage: "square.grid.3x3") {
                     HStack {
-                        Text(L("Restart macDeck to apply.")).foregroundColor(.secondary)
-                        Button(L("Restart Now")) { AppLanguage.relaunch() }
+                        Text(L("Brightness"))
+                        Slider(value: Binding(get: { Double(store.profile.brightness) },
+                                              set: { store.setBrightness(Int($0)) }), in: 0...100, step: 5)
+                        Text("\(store.profile.brightness)%").monospacedDigit().frame(width: 44, alignment: .trailing)
                     }
+                    Divider()
+                    BootLogoSection(device: device)
                 }
-            }
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
+                SettingsBlock(title: L("General"), systemImage: "gearshape") {
+                    HStack {
+                        Text(L("Language"))
+                        Spacer()
+                        Picker(L("Language"), selection: $language) {
+                            ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                        .onChange(of: language) { $0.apply() }
+                    }
+                    if language != initialLanguage {
+                        HStack {
+                            Text(L("Restart macDeck to apply.")).foregroundColor(.secondary)
+                            Button(L("Restart Now")) { AppLanguage.relaunch() }
+                        }
+                    }
+                    Divider()
                     HStack {
                         Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .foregroundColor(trusted ? .green : .orange)
                         Text(trusted ? L("Accessibility access granted") : L("Accessibility access needed for hotkeys and typing"))
-                        Spacer()
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if !trusted {
                         HStack {
@@ -54,18 +58,38 @@ struct SettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                SettingsBlock(title: L("Updates"), systemImage: "arrow.triangle.2.circlepath") {
+                    UpdatesSection(updater: updater)
+                }
+                SettingsBlock(title: L("About macDeck"), systemImage: "info.circle") {
+                    SupportSection()
+                }
             }
-            Section {
-                UpdatesSection(updater: updater)
-            }
-            Section {
-                SupportSection()
-            }
+            .padding(20)
         }
-        .padding(20)
         .frame(width: 460)
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             trusted = KeyboardEvents.ensureAccessibility(prompt: false)
+        }
+    }
+}
+
+/// A titled group of settings: a heading above a rounded box.
+struct SettingsBlock<Content: View>: View {
+    let title: String
+    let systemImage: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+                .padding(.leading, 2)
+            VStack(alignment: .leading, spacing: 10) { content }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 0.5))
         }
     }
 }
@@ -76,7 +100,6 @@ private struct UpdatesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Updates")).font(.headline)
             Toggle(L("Check for updates automatically"), isOn: Binding(
                 get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
             Toggle(L("Download and install updates automatically"), isOn: Binding(
@@ -146,7 +169,7 @@ private struct BootLogoSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Device logo")).font(.headline)
+            Text(L("Device logo")).font(.subheadline.weight(.semibold))
             Text(L("Stored in the device and shown while macDeck isn't running."))
                 .font(.caption).foregroundColor(.secondary)
             HStack(alignment: .top, spacing: 12) {
