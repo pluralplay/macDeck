@@ -28,7 +28,8 @@ sign "$app"
 codesign --verify --deep --strict "$app"
 req="$(codesign -d -r- "$app" 2>&1)"
 echo "$req" | grep '^designated'
-if ! echo "$req" | grep -q "identifier \"$bundle_id\" and certificate leaf"; then
+# A self-signed certificate is its own root, so codesign may write either "leaf" or "root".
+if ! echo "$req" | grep -Eq "identifier \"$bundle_id\" and certificate (leaf|root) = H\""; then
   echo "error: designated requirement is not tied to the signing certificate" >&2
   exit 1
 fi
