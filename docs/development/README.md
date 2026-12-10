@@ -119,7 +119,7 @@ xcodebuild test -scheme macDeck -destination 'platform=macOS' CODE_SIGN_IDENTITY
 3. Commit, push `main`, then tag and push: `git tag v<version> && git push origin v<version>`.
 4. CI (`build.yml`) on a `v*` tag:
    - runs the tests;
-   - builds Release separately for `arm64` and `x86_64` (ad-hoc signed, `CFBundleVersion` = workflow run number);
+   - builds Release separately for `arm64` and `x86_64` (`CFBundleVersion` = workflow run number) and re-signs each with the self-signed release identity (see [Code signing](#code-signing));
    - checks the signature;
    - packs `macDeck-<v>-apple-silicon.dmg` and `macDeck-<v>-intel.dmg` with `SHA256SUMS.txt`;
    - signs two update feeds, `appcast-apple-silicon.xml` and `appcast-intel.xml`;
@@ -134,7 +134,7 @@ Pushes to `main` and pull requests run the same build without a release; DMG nam
 - **Feeds.** Each build reads the feed for its own architecture: `https://github.com/pluralplay/macDeck/releases/latest/download/appcast-apple-silicon.xml` or `…/appcast-intel.xml` (`UpdateFeed` in `AppUpdater.swift`). Sparkle compares `sparkle:version` with `CFBundleVersion`, which is the CI run number, so it always grows.
 - **Signing.** Each DMG is signed with an EdDSA (ed25519) key; `Scripts/make-appcast.sh` signs with OpenSSL 3 and writes the feed.
   - The public key is `SUPublicEDKey` in `project.yml`.
-  - Sparkle accepts an update if the EdDSA signature checks out, even though the ad-hoc code signature changes with every build.
+  - Sparkle accepts an update if the EdDSA signature checks out, even when the code signature changes (ad-hoc up to 0.3, the self-signed identity from 0.4).
 - **The private key** (base64 of the 32-byte seed, the format Sparkle's `generate_keys -x` exports) lives in:
   - the GitHub Actions secret `SPARKLE_PRIVATE_KEY` (used by CI);
   - the owner's login Keychain as a backup: item "macDeck Sparkle private key", service `https://sparkle-project.org`, account `macDeck-ed25519`.
@@ -142,11 +142,15 @@ Pushes to `main` and pull requests run the same build without a release; DMG nam
   Read it with `security find-generic-password -s https://sparkle-project.org -a macDeck-ed25519 -w`. Never commit it (`.gitignore` blocks `sparkle_private_key*`).
 - **If the key is lost**, installed copies can never accept another update; users would have to reinstall by hand. Keep the Keychain backup (or another offline copy).
   - To rotate: ship a release still signed with the old key whose `SUPublicEDKey` is the new key; sign releases after that with the new key.
-- **Known limitation:** macOS ties Accessibility permission to the code signature. With ad-hoc signing every update looks like a different app, so the permission may need to be granted again after an update. A stable signing identity (a self-signed certificate kept in CI, or a Developer ID) fixes it.
+- **Accessibility and updates:** macOS ties the Accessibility permission to the app's designated requirement. Ad-hoc builds (up to 0.3) get `cdhash H"…"`, so every update looked like a new app: the old entry stayed switched on in System Settings but no longer matched. From 0.4 releases carry the self-signed identity, so the requirement stays the same across updates. Updating from 0.3 needs one more grant; *Settings → Reset Permission* (`tccutil reset Accessibility io.github.pluralplay.macdeck`) clears a stale entry.
 
 ## Code signing
 
-- Ad-hoc (`CODE_SIGN_IDENTITY = -`) by default so anyone can build; Apple Silicon refuses to run unsigned code.
+- Ad-hoc (`CODE_SIGN_IDENTITY = -`) by default so anyone can build; Apple Silicon refuses to run unsigned code. Local builds and the CI test step stay ad-hoc.
+- **Release identity (since 0.4):** a self-signed code-signing certificate, CN `macDeck Self-Signed`, SHA-1 `A07D6D0AD37DDB664F477040E1053D85BB987B82`, valid until 2036-12-07. Not a Developer ID: Gatekeeper still asks on first launch. Its only job is a stable designated requirement, `identifier "io.github.pluralplay.macdeck" and certificate root = H"a07d6d0a…"` (codesign may write `leaf` instead; for a self-signed certificate both name the same one).
+  - CI: secrets `MACOS_SIGNING_P12` (base64 of the .p12) and `MACOS_SIGNING_P12_PASSWORD`. The *Signing identity* step imports them into a temporary keychain; the build is then re-signed with `Scripts/sign-app.sh <app> "macDeck Self-Signed" <keychain>`, which signs Sparkle's nested code first and fails unless the requirement names the certificate. Tag builds fail without the secret; forks and pull requests stay ad-hoc.
+  - Backup in the owner's login Keychain: the identity itself, plus generic passwords under service `macDeck code signing`: account `macDeck-self-signed-p12` (the .p12 password) and `macDeck-self-signed-p12-base64` (the .p12). Restore: `security find-generic-password -s "macDeck code signing" -a macDeck-self-signed-p12-base64 -w | base64 --decode > id.p12`.
+  - Losing it is not fatal: a new certificate means users grant Accessibility once more, nothing else. Same for renewing it before 2036.
 - No Apple Developer ID yet, so the first launch of a downloaded DMG needs *Open Anyway* or `xattr -dr com.apple.quarantine /Applications/macDeck.app`. Updates installed by Sparkle are not quarantined.
 - With a Developer ID later: set it in `Config/Local.xcconfig` locally, and add signing + notarization to CI. Sparkle keeps working because the EdDSA key stays the same.
 
@@ -168,7 +172,7 @@ If two items with the same name are already in the Trash, `mv` fails with "Direc
 
 Not done yet, roughly in order of value:
 
-- Stable signing identity so Accessibility survives updates; later a Developer ID with notarization.
+- Developer ID with notarization (removes the Gatekeeper prompt).
 - Prove the first real update (0.3 → next release) end to end.
 - More Mirabox / Ajazz models; multi-actions.
 - Plugin hardening:

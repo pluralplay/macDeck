@@ -124,7 +124,7 @@ xcodebuild test -scheme macDeck -destination 'platform=macOS' CODE_SIGN_IDENTITY
 3. Закоммитьте, запушьте `main`, затем поставьте тег и запушьте его: `git tag v<версия> && git push origin v<версия>`.
 4. CI (`build.yml`) на теге `v*`:
    - прогоняет тесты;
-   - собирает Release отдельно под `arm64` и `x86_64` (ad-hoc подпись, `CFBundleVersion` = номер запуска workflow);
+   - собирает Release отдельно под `arm64` и `x86_64` (`CFBundleVersion` = номер запуска workflow) и переподписывает каждую сборку самоподписанным сертификатом релизов (см. [Подпись кода](#подпись-кода));
    - проверяет подпись;
    - упаковывает `macDeck-<v>-apple-silicon.dmg` и `macDeck-<v>-intel.dmg` с `SHA256SUMS.txt`;
    - подписывает два списка обновлений, `appcast-apple-silicon.xml` и `appcast-intel.xml`;
@@ -139,7 +139,7 @@ xcodebuild test -scheme macDeck -destination 'platform=macOS' CODE_SIGN_IDENTITY
 - **Списки обновлений.** Каждая сборка читает свой список: `https://github.com/pluralplay/macDeck/releases/latest/download/appcast-apple-silicon.xml` или `…/appcast-intel.xml` (`UpdateFeed` в `AppUpdater.swift`). Sparkle сравнивает `sparkle:version` с `CFBundleVersion`, а это номер запуска CI, поэтому он всегда растёт.
 - **Подпись.** Каждый DMG подписывается ключом EdDSA (ed25519); `Scripts/make-appcast.sh` подписывает через OpenSSL 3 и пишет список.
   - Публичный ключ — `SUPublicEDKey` в `project.yml`.
-  - Sparkle принимает обновление, если подпись EdDSA верна, хотя ad-hoc подпись кода меняется с каждой сборкой.
+  - Sparkle принимает обновление, если подпись EdDSA верна, даже когда меняется подпись кода (ad-hoc до 0.3, самоподписанный сертификат с 0.4).
 - **Приватный ключ** (base64 от 32-байтного seed, формат экспорта Sparkle `generate_keys -x`) хранится:
   - в секрете GitHub Actions `SPARKLE_PRIVATE_KEY` (им пользуется CI);
   - резервной копией в связке ключей владельца: запись «macDeck Sparkle private key», служба `https://sparkle-project.org`, учётная запись `macDeck-ed25519`.
@@ -147,11 +147,15 @@ xcodebuild test -scheme macDeck -destination 'platform=macOS' CODE_SIGN_IDENTITY
   Достать: `security find-generic-password -s https://sparkle-project.org -a macDeck-ed25519 -w`. Никогда не коммитить (`.gitignore` блокирует `sparkle_private_key*`).
 - **Если ключ потерян**, установленные копии больше никогда не примут обновление, и пользователям придётся переставлять приложение вручную. Храните копию в связке ключей (или другую офлайн-копию).
   - Смена ключа: выпустите релиз, ещё подписанный старым ключом, но с новым `SUPublicEDKey`; следующие релизы подписывайте новым.
-- **Известное ограничение:** macOS привязывает разрешение универсального доступа к подписи кода. При ad-hoc подписи каждое обновление выглядит как другое приложение, и разрешение может понадобиться выдать заново. Лечится постоянной подписью (самоподписанный сертификат в CI или Developer ID).
+- **Универсальный доступ и обновления:** macOS привязывает разрешение к требованию подписи приложения (designated requirement). У ad-hoc сборок (до 0.3) это `cdhash H"…"`, поэтому каждое обновление выглядело как новое приложение: старая запись оставалась включённой в Системных настройках, но уже не подходила. С 0.4 релизы подписаны самоподписанным сертификатом, и требование между обновлениями не меняется. После обновления с 0.3 разрешение нужно выдать ещё один раз; *Настройки → Сбросить разрешение* (`tccutil reset Accessibility io.github.pluralplay.macdeck`) убирает устаревшую запись.
 
 ## Подпись кода
 
-- По умолчанию ad-hoc (`CODE_SIGN_IDENTITY = -`), чтобы собрать мог кто угодно; неподписанный код Apple Silicon не запускает.
+- По умолчанию ad-hoc (`CODE_SIGN_IDENTITY = -`), чтобы собрать мог кто угодно; неподписанный код Apple Silicon не запускает. Локальные сборки и тесты в CI остаются ad-hoc.
+- **Сертификат релизов (с 0.4):** самоподписанный сертификат подписи кода, CN `macDeck Self-Signed`, SHA-1 `A07D6D0AD37DDB664F477040E1053D85BB987B82`, действует до 2036-12-07. Это не Developer ID: Gatekeeper при первом запуске всё так же спрашивает. Его задача — постоянное требование подписи `identifier "io.github.pluralplay.macdeck" and certificate root = H"a07d6d0a…"` (codesign может написать `leaf`; для самоподписанного сертификата это один и тот же сертификат).
+  - CI: секреты `MACOS_SIGNING_P12` (base64 от .p12) и `MACOS_SIGNING_P12_PASSWORD`. Шаг *Signing identity* импортирует их во временную связку ключей; сборка переподписывается `Scripts/sign-app.sh <app> "macDeck Self-Signed" <keychain>` — скрипт сначала подписывает вложенный код Sparkle и падает, если требование не указывает на сертификат. Сборка по тегу без секрета падает; форки и пул-реквесты остаются ad-hoc.
+  - Резервная копия в связке ключей владельца: сам сертификат с ключом и записи-пароли со службой `macDeck code signing`: учётная запись `macDeck-self-signed-p12` (пароль от .p12) и `macDeck-self-signed-p12-base64` (сам .p12). Восстановить: `security find-generic-password -s "macDeck code signing" -a macDeck-self-signed-p12-base64 -w | base64 --decode > id.p12`.
+  - Потеря не смертельна: с новым сертификатом пользователи один раз заново выдадут универсальный доступ, и всё. То же при продлении до 2036 года.
 - Apple Developer ID пока нет, поэтому первый запуск скачанного DMG требует «Всё равно открыть» или `xattr -dr com.apple.quarantine /Applications/macDeck.app`. Обновления, поставленные Sparkle, в карантин не попадают.
 - Когда появится Developer ID: локально пропишите его в `Config/Local.xcconfig`, в CI добавьте подпись и нотаризацию. Sparkle продолжит работать, потому что ключ EdDSA тот же.
 
@@ -173,7 +177,7 @@ tccutil reset All $ID                                     # разрешения
 
 Примерно по убыванию пользы:
 
-- Постоянная подпись, чтобы универсальный доступ переживал обновления; позже Developer ID с нотаризацией.
+- Developer ID с нотаризацией (уберёт вопрос Gatekeeper).
 - Проверить первое настоящее обновление (0.3 → следующий релиз) от начала до конца.
 - Другие модели Mirabox / Ajazz; мультидействия.
 - Защита плагинов:
