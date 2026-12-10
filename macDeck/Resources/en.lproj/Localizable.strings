@@ -221,3 +221,9 @@
 "Folder" = "Folder";
 "Multi-action" = "Multi-action";
 "Back" = "Back";
+"Open Folder" = "Open Folder";
+"No free key in “%@”" = "No free key in “%@”";
+"Delete folder “%@” and its %d keys?" = "Delete folder “%@” and its %d keys?";
+"The Back key can’t be changed." = "The Back key can’t be changed.";
+"Drag a key onto a step of the path to move it there" = "Drag a key onto a step of the path to move it there";
+"%d keys inside. Double-click the key to open it." = "%d keys inside. Double-click the key to open it.";

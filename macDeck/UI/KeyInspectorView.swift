@@ -6,6 +6,8 @@ enum ActionKind: String, CaseIterable, Identifiable {
     case none, openApp, openURL, shell, hotkey, text, media, page, plugin, folder, multi
     /// Kinds offered in the built-in action picker.
     static let builtIn: [ActionKind] = [.none, .openApp, .openURL, .shell, .hotkey, .text, .media, .page]
+    /// Kinds a key's action picker offers: built-ins plus folders and multi-actions.
+    static let keyKinds: [ActionKind] = builtIn + [.folder, .multi]
     var id: String { rawValue }
 
     var title: String {
@@ -62,6 +64,7 @@ struct KeyInspectorView: View {
     let position: KeyPosition
     let runAction: (ActionConfig) -> Void
     @Environment(\.pluginHost) private var pluginHost
+    @State private var pendingDelete: PendingFolderDelete?
 
     private var config: Binding<KeyConfig> {
         Binding(get: { store.key(at: position) ?? KeyConfig(title: "", action: .none) },
@@ -70,7 +73,24 @@ struct KeyInspectorView: View {
 
     private var isPlugin: Bool { config.wrappedValue.action.isPlugin }
 
+    /// Runs `change` now, or after confirming when it would delete a non-empty folder.
+    private func guardFolder(_ change: @escaping () -> Void) {
+        if let n = store.folderDeletionCount(at: position) {
+            pendingDelete = PendingFolderDelete(name: config.wrappedValue.title, count: n, perform: change)
+        } else {
+            change()
+        }
+    }
+
     var body: some View {
+        if store.isBackSlot(position) {
+            Text(L("The Back key can’t be changed.")).foregroundColor(.secondary).padding(18)
+        } else {
+            editor.folderDeleteAlert($pendingDelete)
+        }
+    }
+
+    private var editor: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -78,7 +98,7 @@ struct KeyInspectorView: View {
                     Spacer()
                     Button(L("Test Action")) { runAction(config.wrappedValue.action) }
                         .disabled(config.wrappedValue.action == .none)
-                    Button(L("Clear Key"), role: .destructive) { store.update(key: position, nil) }
+                    Button(L("Clear Key"), role: .destructive) { guardFolder { store.update(key: position, nil) } }
                         .disabled(store.key(at: position) == nil)
                 }
                 HStack(alignment: .top, spacing: 20) {
@@ -100,11 +120,38 @@ struct KeyInspectorView: View {
     @ViewBuilder private var builtInAction: some View {
         Picker(L("Action"), selection: Binding(
             get: { ActionKind(config.wrappedValue.action) },
-            set: { k in if k != ActionKind(config.wrappedValue.action) { config.wrappedValue.action = k.defaultAction } })) {
-            ForEach(ActionKind.builtIn) { Text($0.title).tag($0) }
+            set: { k in if k != ActionKind(config.wrappedValue.action) { guardFolder { setKind(k) } } })) {
+            ForEach(ActionKind.keyKinds) { Text($0.title).tag($0) }
         }
         .labelsHidden()
-        ActionFields(action: config.action, onAppChosen: appChosen)
+        switch config.wrappedValue.action {
+        case .folder(let id):
+            folderFields(id)
+        case .multi:
+            Text(L("Multi-action")).foregroundColor(.secondary)
+        default:
+            ActionFields(action: config.action, onAppChosen: appChosen)
+        }
+    }
+
+    /// Switches the key to another kind of action; a folder gets a new empty folder.
+    private func setKind(_ k: ActionKind) {
+        var c = config.wrappedValue
+        if k == .folder {
+            c.action = .folder(store.createFolder(named: c.title.isEmpty ? L("Folder") : c.title))
+            if c.title.isEmpty { c.title = L("Folder") }
+            if c.symbol == nil && c.iconFile == nil { c.symbol = ActionPalette.builtInSymbol(.folder) }
+        } else {
+            c.action = k.defaultAction
+        }
+        config.wrappedValue = c
+    }
+
+    @ViewBuilder private func folderFields(_ id: UUID) -> some View {
+        let count = store.folder(id)?.keys.compactMap { $0 }.count ?? 0
+        Text(String(format: L("%d keys inside. Double-click the key to open it."), count))
+            .font(.caption).foregroundColor(.secondary)
+        Button(L("Open Folder")) { store.openFolder(id) }
     }
 
     @ViewBuilder private var pluginSettings: some View {

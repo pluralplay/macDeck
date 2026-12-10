@@ -221,3 +221,9 @@
 "Folder" = "Папка";
 "Multi-action" = "Мультидействие";
 "Back" = "Назад";
+"Open Folder" = "Открыть папку";
+"No free key in “%@”" = "В «%@» нет свободных кнопок";
+"Delete folder “%@” and its %d keys?" = "Удалить папку «%@» и кнопки в ней (%d)?";
+"The Back key can’t be changed." = "Кнопку «Назад» нельзя изменить.";
+"Drag a key onto a step of the path to move it there" = "Перетащите кнопку на шаг пути, чтобы перенести её туда";
+"%d keys inside. Double-click the key to open it." = "Кнопок внутри: %d. Двойной клик по кнопке открывает папку.";

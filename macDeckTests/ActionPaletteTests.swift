@@ -45,6 +45,24 @@ final class ActionPaletteTests: XCTestCase {
         XCTAssertNil(PaletteItem(dragID: "3"))
     }
 
+    func testFolderAndMultiPaletteItems() throws {
+        for item in [PaletteItem.builtIn(.folder), .builtIn(.multi)] { XCTAssertEqual(PaletteItem(dragID: item.dragID), item) }
+        let groups = ActionPalette.groups(plugins: [])
+        XCTAssertTrue(groups.first { $0.id == "builtin.pages" }!.entries.map(\.item).contains(.builtIn(.folder)))
+        XCTAssertTrue(groups.first { $0.id == "builtin.system" }!.entries.map(\.item).contains(.builtIn(.multi)))
+        let fid = UUID()
+        let folder = try XCTUnwrap(ActionPalette.keyConfig(for: .builtIn(.folder), library: library, iconsDirectory: icons, newFolder: { fid }))
+        XCTAssertEqual(folder.action, .folder(fid))
+        XCTAssertEqual(folder.symbol, "folder.fill")
+        XCTAssertEqual(folder.title, L("Folder"))
+        let multi = try XCTUnwrap(ActionPalette.keyConfig(for: .builtIn(.multi), library: library, iconsDirectory: icons))
+        XCTAssertEqual(multi.action, .multi([]))
+        XCTAssertEqual(ActionKind(.folder(fid)), .folder)
+        XCTAssertEqual(ActionKind(.multi([])), .multi)
+        XCTAssertTrue(ActionKind.keyKinds.contains(.folder))
+        XCTAssertTrue(ActionKind.keyKinds.contains(.multi))
+    }
+
     func testSearchMatchesActionsAndPluginNames() {
         let groups = ActionPalette.groups(plugins: library.plugins)
         let byAction = ActionPalette.filter(groups, query: "now")

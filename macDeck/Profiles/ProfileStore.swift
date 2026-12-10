@@ -115,6 +115,11 @@ final class ProfileStore: ObservableObject {
         if let o = old, var n = new { n.id = o.id; new = n }
         setKey(new, at: pos.index, in: container)
         if case .folder(let id)? = old?.action, new?.action != .folder(id) { removeFolderTree(id) }
+        // A folder is named after the key that opens it.
+        if case .folder(let id)? = new?.action, let title = new?.title, !title.isEmpty,
+           let i = profile.folders.firstIndex(where: { $0.id == id }), profile.folders[i].name != title {
+            profile.folders[i].name = title
+        }
         save()
     }
 

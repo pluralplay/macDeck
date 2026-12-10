@@ -225,4 +225,14 @@ final class FolderStoreTests: XCTestCase {
         XCTAssertEqual(s.currentPageIndex, 1)
         XCTAssertEqual(s.folderPath, [f])
     }
+    func testFolderNameFollowsKeyTitle() {
+        let (s, f) = storeWithFolder(name: "OBS")
+        var k = s.key(at: pos(3))!
+        k.title = "Stream"
+        s.update(key: pos(3), k)
+        XCTAssertEqual(s.folder(f)?.name, "Stream")
+        k.title = ""
+        s.update(key: pos(3), k)
+        XCTAssertEqual(s.folder(f)?.name, "Stream")
+    }
 }

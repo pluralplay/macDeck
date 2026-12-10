@@ -15,13 +15,20 @@ struct EditorView: View {
     var openPlugins: () -> Void = {}
     @Environment(\.pluginHost) private var pluginHost
     @State private var selected: EditorSelection? = .key(KeyPosition(row: 0, col: 0))
+    @State private var pendingDelete: PendingFolderDelete?
+    @State private var moveMessage: String?
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageBar(store: store)
-                    DeviceGridView(store: store, screens: screens, selected: $selected, onDropItem: place)
+                    if store.isInFolder {
+                        FolderBar(store: store, onMoveFailed: { moveMessage = $0 })
+                    } else {
+                        PageBar(store: store)
+                    }
+                    DeviceGridView(store: store, screens: screens, selected: $selected, onDropItem: place,
+                                   onMoveFailed: { moveMessage = $0 })
                 }
                 .padding(18)
                 Divider()
@@ -54,14 +61,34 @@ struct EditorView: View {
             .frame(width: 260)
         }
         .frame(minHeight: 700)
+        .onAppear(perform: leaveBackSlot)
+        .onChange(of: store.folderPath) { _ in leaveBackSlot() }
+        .folderDeleteAlert($pendingDelete)
+        .alert(moveMessage ?? "", isPresented: Binding(get: { moveMessage != nil }, set: { if !$0 { moveMessage = nil } })) {
+            Button(L("OK"), role: .cancel) {}
+        }
     }
 
-    /// Replaces the key with a fresh one for the dropped action and selects it.
+    /// Never leave the inspector on the Back key.
+    private func leaveBackSlot() {
+        if case .key(let pos)? = selected, store.isBackSlot(pos) { selected = .key(KeyPosition(index: 1)) }
+    }
+
+    /// Replaces the key with a fresh one for the dropped action and selects it; asks first when that deletes a folder.
     private func place(_ item: PaletteItem, at pos: KeyPosition) {
-        let library = pluginHost?.library ?? PluginLibrary.empty
-        guard let config = ActionPalette.keyConfig(for: item, library: library, iconsDirectory: store.iconsDirectory) else { return }
-        store.update(key: pos, config)
-        selected = .key(pos)
+        guard !store.isBackSlot(pos) else { return }
+        let apply = {
+            let library = pluginHost?.library ?? PluginLibrary.empty
+            guard let config = ActionPalette.keyConfig(for: item, library: library, iconsDirectory: store.iconsDirectory,
+                                                       newFolder: { store.createFolder(named: L("Folder")) }) else { return }
+            store.update(key: pos, config)
+            selected = .key(pos)
+        }
+        if let n = store.folderDeletionCount(at: pos) {
+            pendingDelete = PendingFolderDelete(name: store.key(at: pos)?.title ?? "", count: n, perform: apply)
+        } else {
+            apply()
+        }
     }
 
     private func applyToSelected(_ item: PaletteItem) {
@@ -122,6 +149,61 @@ private struct PageBar: View {
     }
 }
 
+/// While a folder is open: Back plus the path, each step clickable and a drop target for moving keys up.
+private struct FolderBar: View {
+    @ObservedObject var store: ProfileStore
+    var onMoveFailed: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button { store.closeFolder() } label: { Label(L("Back"), systemImage: "chevron.left") }
+            Divider().frame(height: 18)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    let crumbs = store.breadcrumb
+                    ForEach(Array(crumbs.enumerated()), id: \.offset) { i, crumb in
+                        if i > 0 { Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary) }
+                        Button(crumb.name) { store.closeFolders(toLevel: i) }
+                            .buttonStyle(PageButtonStyle(selected: i == crumbs.count - 1))
+                            .onDrop(of: ["public.text"], isTargeted: nil) { providers in
+                                guard i < crumbs.count - 1 else { return false }
+                                providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
+                                    guard let s = obj as? String, let from = Int(s), (0..<KeyPosition.count).contains(from) else { return }
+                                    DispatchQueue.main.async {
+                                        if store.moveKey(from: KeyPosition(index: from), toLevel: i) == .noFreeSlot {
+                                            onMoveFailed(String(format: L("No free key in “%@”"), crumb.name))
+                                        }
+                                    }
+                                }
+                                return true
+                            }
+                    }
+                }
+            }
+        }
+        .help(L("Drag a key onto a step of the path to move it there"))
+    }
+}
+
+/// A folder about to be deleted together with its keys.
+struct PendingFolderDelete: Identifiable {
+    let id = UUID()
+    let name: String
+    let count: Int
+    let perform: () -> Void
+}
+
+extension View {
+    /// Asks before deleting a non-empty folder.
+    func folderDeleteAlert(_ pending: Binding<PendingFolderDelete?>) -> some View {
+        alert(pending.wrappedValue.map { String(format: L("Delete folder “%@” and its %d keys?"), $0.name, $0.count) } ?? "",
+              isPresented: Binding(get: { pending.wrappedValue != nil }, set: { if !$0 { pending.wrappedValue = nil } })) {
+            Button(L("Delete"), role: .destructive) { pending.wrappedValue?.perform(); pending.wrappedValue = nil }
+            Button(L("Cancel"), role: .cancel) { pending.wrappedValue = nil }
+        }
+    }
+}
+
 private struct PageButtonStyle: ButtonStyle {
     let selected: Bool
     func makeBody(configuration: Configuration) -> some View {
@@ -140,6 +222,7 @@ struct DeviceGridView: View {
     let screens: ScreenDataSource
     @Binding var selected: EditorSelection?
     var onDropItem: (PaletteItem, KeyPosition) -> Void = { _, _ in }
+    var onMoveFailed: (String) -> Void = { _ in }
     private let tile: CGFloat = 76
 
     var body: some View {
@@ -159,29 +242,54 @@ struct DeviceGridView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.1)))
     }
 
+    @ViewBuilder
     private func keyTile(_ pos: KeyPosition) -> some View {
         let img = KeyRenderer.image(for: store.key(at: pos), size: 85, iconsDirectory: store.iconsDirectory)
-        return Image(nsImage: NSImage(cgImage: img, size: NSSize(width: tile, height: tile)))
+        let image = Image(nsImage: NSImage(cgImage: img, size: NSSize(width: tile, height: tile)))
             .clipShape(RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected == .key(pos) ? Color.accentColor : Color.white.opacity(0.12),
-                                                              lineWidth: selected == .key(pos) ? 3 : 1))
-            .contentShape(Rectangle())
-            .onTapGesture { selected = .key(pos) }
-            .onDrag { NSItemProvider(object: "\(pos.index)" as NSString) }
-            .onDrop(of: ["public.text"], isTargeted: nil) { providers in
-                providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
-                    guard let s = obj as? String else { return }
-                    DispatchQueue.main.async {
-                        if let item = PaletteItem(dragID: s) {
-                            onDropItem(item, pos)
-                        } else if let from = Int(s), (0..<KeyPosition.count).contains(from) {
-                            store.swapKeys(KeyPosition(index: from), pos)
-                            selected = .key(pos)
-                        }
+        if store.isBackSlot(pos) {
+            // The Back key: shown as on the device, never selectable, dragged or replaced.
+            image.opacity(0.45)
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.12), lineWidth: 1))
+                .help(L("The Back key can’t be changed."))
+        } else {
+            image
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected == .key(pos) ? Color.accentColor : Color.white.opacity(0.12),
+                                                                  lineWidth: selected == .key(pos) ? 3 : 1))
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { openFolder(at: pos) }
+                .onTapGesture { selected = .key(pos) }
+                .onDrag { NSItemProvider(object: "\(pos.index)" as NSString) }
+                .onDrop(of: ["public.text"], isTargeted: nil) { providers in
+                    providers.first?.loadObject(ofClass: NSString.self) { obj, _ in
+                        guard let s = obj as? String else { return }
+                        DispatchQueue.main.async { dropped(s, on: pos) }
                     }
+                    return true
                 }
-                return true
+        }
+    }
+
+    private func openFolder(at pos: KeyPosition) {
+        guard case .folder(let id)? = store.key(at: pos)?.action else { return }
+        store.openFolder(id)
+        selected = .key(KeyPosition(index: 1))
+    }
+
+    /// A palette action replaces the key; another key moves into a folder key, otherwise swaps places.
+    private func dropped(_ payload: String, on pos: KeyPosition) {
+        if let item = PaletteItem(dragID: payload) { return onDropItem(item, pos) }
+        guard let from = Int(payload), (0..<KeyPosition.count).contains(from), from != pos.index else { return }
+        if case .folder(let id)? = store.key(at: pos)?.action {
+            switch store.moveKey(from: KeyPosition(index: from), into: id) {
+            case .moved: selected = .key(pos)
+            case .noFreeSlot: onMoveFailed(String(format: L("No free key in “%@”"), store.folder(id)?.name ?? ""))
+            case .notAllowed: break
             }
+            return
+        }
+        store.swapKeys(KeyPosition(index: from), pos)
+        selected = .key(pos)
     }
 }
 

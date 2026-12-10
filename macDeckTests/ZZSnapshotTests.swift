@@ -30,6 +30,30 @@ final class ZZSnapshotTests: XCTestCase {
         windows.forEach { $0.orderOut(nil) }
     }
 
+    func testSnapshotEditorInFolder() throws {
+        guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("snap-\(UUID().uuidString)")
+        let store = ProfileStore(directory: dir)
+        let f = store.createFolder(named: "OBS")
+        store.update(key: KeyPosition(index: 3), ActionPalette.folderKey(id: f, title: "OBS"))
+        store.openFolder(f)
+        let sub = store.createFolder(named: "Scenes")
+        store.update(key: KeyPosition(index: 2), ActionPalette.folderKey(id: sub, title: "Scenes"))
+        store.update(key: KeyPosition(index: 6), KeyConfig(title: "Mic", symbol: "mic.fill", action: .hotkey(Hotkey(keyCode: 0, modifiers: 0))))
+        store.openFolder(sub)
+        let view = NSHostingView(rootView: EditorView(store: store, device: DeviceManager(), screens: ScreenDataSource(store: store, observeWorkspace: false),
+                                                      runAction: { _ in }).frame(width: 1000, height: 760))
+        view.frame = NSRect(x: 0, y: 0, width: 1000, height: 760)
+        let w = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1000, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
+        w.appearance = NSAppearance(named: .darkAqua)
+        w.contentView = view
+        w.orderFrontRegardless()
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+        try "folder \(w.windowNumber)\n".write(toFile: out + "/ids-folder.txt", atomically: true, encoding: .utf8)
+        RunLoop.main.run(until: Date().addingTimeInterval(8))
+        w.orderOut(nil)
+    }
+
     func testSnapshotSettings() throws {
         guard let out = ProcessInfo.processInfo.environment["MACDECK_SNAP_DIR"] else { throw XCTSkip("snapshot only") }
         let store = ProfileStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("snap-\(UUID().uuidString)"))

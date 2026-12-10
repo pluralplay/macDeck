@@ -107,14 +107,15 @@ enum ActionPalette {
     }
 
     static func groups(plugins: [PluginManifest], language: String = PluginLanguage.current) -> [PaletteGroup] {
-        let system: [ActionKind] = [.openApp, .openURL, .shell, .hotkey, .text]
+        let system: [ActionKind] = [.openApp, .openURL, .shell, .hotkey, .text, .multi]
         var out = [
             PaletteGroup(id: "builtin.system", title: L("General"), symbol: "gearshape", image: nil,
                          entries: system.map { PaletteEntry(item: .builtIn($0), title: $0.title, symbol: builtInSymbol($0), image: nil, tooltip: nil) }),
             PaletteGroup(id: "builtin.media", title: L("Media"), symbol: "music.note", image: nil,
                          entries: MediaKey.allCases.map { PaletteEntry(item: .media($0), title: $0.title, symbol: mediaSymbol($0), image: nil, tooltip: nil) }),
             PaletteGroup(id: "builtin.pages", title: L("Pages"), symbol: "rectangle.stack", image: nil,
-                         entries: [PageTarget.next, .previous].map { PaletteEntry(item: .page($0), title: pageTitle($0), symbol: pageSymbol($0), image: nil, tooltip: nil) }),
+                         entries: [PageTarget.next, .previous].map { PaletteEntry(item: .page($0), title: pageTitle($0), symbol: pageSymbol($0), image: nil, tooltip: nil) }
+                            + [PaletteEntry(item: .builtIn(.folder), title: ActionKind.folder.title, symbol: builtInSymbol(.folder), image: nil, tooltip: nil)]),
         ]
         for (plugin, actions) in PluginActionMenu.pickable(plugins) {
             out.append(PaletteGroup(
@@ -142,9 +143,20 @@ enum ActionPalette {
         }
     }
 
+    /// A key that opens folder `id`.
+    static func folderKey(id: UUID, title: String = L("Folder")) -> KeyConfig {
+        KeyConfig(title: title, symbol: builtInSymbol(.folder), background: keyBackground, action: .folder(id))
+    }
+
     /// A fresh key for a dropped action; nil if the plugin or action is gone.
-    static func keyConfig(for item: PaletteItem, library: PluginLibrary, iconsDirectory: URL) -> KeyConfig? {
+    /// `newFolder` creates the folder a dropped Folder action opens.
+    static func keyConfig(for item: PaletteItem, library: PluginLibrary, iconsDirectory: URL,
+                          newFolder: () -> UUID = { UUID() }) -> KeyConfig? {
         switch item {
+        case .builtIn(.folder):
+            return folderKey(id: newFolder())
+        case .builtIn(.multi):
+            return KeyConfig(title: ActionKind.multi.title, symbol: builtInSymbol(.multi), background: keyBackground, action: .multi([]))
         case .builtIn(let k):
             return KeyConfig(title: "", symbol: builtInSymbol(k), background: keyBackground, action: k.defaultAction)
         case .media(let m):
