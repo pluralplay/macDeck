@@ -44,6 +44,8 @@ final class ActionRunner {
             KeyboardEvents.media(key)
         case .plugin(let ref):
             if let handler = pluginHandler { handler(ref) } else { log("plugin host not running: \(ref.actionUUID)") }
+        case .folder, .multi:
+            log("folders and multi-actions are not wired yet")
         }
     }
 

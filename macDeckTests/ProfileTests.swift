@@ -22,6 +22,40 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Profile.self, from: data), p)
     }
 
+    func testOldProfileGetsStableKeyIDs() throws {
+        let json = #"{"version":1,"pages":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Main","keys":[{"title":"A","background":{"r":0,"g":0,"b":0},"titleColor":{"r":1,"g":1,"b":1},"action":{"none":{}}},null,null,null,null,null,null,null,null,null,null,null,null,null,null]}]}"#
+        let p = try JSONDecoder().decode(Profile.self, from: Data(json.utf8))
+        XCTAssertEqual(p.folders, [])
+        let id = try XCTUnwrap(p.pages[0].keys[0]?.id)
+        let again = try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(again.pages[0].keys[0]?.id, id)
+    }
+
+    func testFolderAndMultiRoundTrip() throws {
+        var p = Profile.makeDefault()
+        var f = Folder(name: "OBS")
+        f.keys[1] = key(.text("inside"))
+        p.folders = [f]
+        p.pages[0].keys[5] = key(.folder(f.id))
+        p.pages[0].keys[6] = key(.multi([.key(UUID()), .pause(milliseconds: 300), .action(.text("hi"))]))
+        let back = try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(back, p)
+    }
+
+    func testPauseClamp() {
+        XCTAssertEqual(MacroStep.clampedPause(10), 50)
+        XCTAssertEqual(MacroStep.clampedPause(20_000), 10_000)
+        XCTAssertEqual(MacroStep.clampedPause(700), 700)
+        XCTAssertEqual(MacroStep.defaultPause, 500)
+    }
+
+    func testInlineStepFilter() {
+        XCTAssertTrue(ActionConfig.text("a").isAllowedInlineStep)
+        XCTAssertTrue(ActionConfig.page(.next).isAllowedInlineStep)
+        let plugin = ActionConfig.plugin(PluginActionRef(pluginUUID: "p", actionUUID: "a", context: "c"))
+        for a in [plugin, .multi([]), .folder(UUID()), .none] { XCTAssertFalse(a.isAllowedInlineStep, "\(a)") }
+    }
+
     func decodeKey(_ json: String) throws -> KeyConfig {
         try JSONDecoder().decode(KeyConfig.self, from: Data(json.utf8))
     }
@@ -68,7 +102,9 @@ final class ProfileTests: XCTestCase {
         try Data("{garbage".utf8).write(to: dir.appendingPathComponent("profile.json"))
         let s = ProfileStore(directory: dir)
         XCTAssertEqual(s.profile.pages.count, 1)
-        XCTAssertEqual(s.profile.pages[0].keys, Profile.makeDefault().pages[0].keys)
+        // Key IDs are fresh in every default profile; compare everything else.
+        func withoutIDs(_ keys: [KeyConfig?]) -> [KeyConfig?] { keys.map { $0.map { var k = $0; k.id = UUID(uuid: UUID_NULL); return k } } }
+        XCTAssertEqual(withoutIDs(s.profile.pages[0].keys), withoutIDs(Profile.makeDefault().pages[0].keys))
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path)
         XCTAssertTrue(files.contains { $0.hasPrefix("profile.json.bak-") }, "\(files)")
     }

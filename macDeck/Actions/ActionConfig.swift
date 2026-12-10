@@ -12,6 +12,22 @@ enum ActionConfig: Codable, Equatable {
     case page(PageTarget)
     /// An action provided by a Stream Deck / Stream Dock plugin.
     case plugin(PluginActionRef)
+    /// Opens the folder with this ID (`Profile.folders`).
+    case folder(UUID)
+    /// Runs the steps in order: a macro made of existing keys, pauses and built-in actions.
+    case multi([MacroStep])
+}
+
+/// One step of a multi-action.
+enum MacroStep: Codable, Equatable {
+    /// Presses the key with this `KeyConfig.id`, wherever it lives.
+    case key(UUID)
+    case pause(milliseconds: Int)
+    /// A built-in action copied into the macro (see `ActionConfig.isAllowedInlineStep`).
+    case action(ActionConfig)
+
+    static let defaultPause = 500
+    static func clampedPause(_ ms: Int) -> Int { min(max(ms, 50), 10_000) }
 }
 
 /// One placed instance of a plugin action. `context` is stable for the key's lifetime.
@@ -78,4 +94,12 @@ struct Hotkey: Codable, Equatable {
 
 extension ActionConfig {
     var isPlugin: Bool { if case .plugin = self { return true } else { return false } }
+
+    /// Built-in actions that can be copied into a macro as a step. Plugins take part through keys.
+    var isAllowedInlineStep: Bool {
+        switch self {
+        case .none, .plugin, .multi, .folder: return false
+        case .openApp, .openURL, .shell, .hotkey, .text, .media, .page: return true
+        }
+    }
 }

@@ -73,6 +73,8 @@ enum ActionPalette {
         case .media: return "playpause"
         case .page: return "rectangle.stack"
         case .plugin: return "puzzlepiece.extension"
+        case .folder: return "folder.fill"
+        case .multi: return "square.stack.3d.down.right.fill"
         case .none: return "square.dashed"
         }
     }

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// Kinds of built-in actions, for the picker.
 enum ActionKind: String, CaseIterable, Identifiable {
-    case none, openApp, openURL, shell, hotkey, text, media, page, plugin
+    case none, openApp, openURL, shell, hotkey, text, media, page, plugin, folder, multi
     /// Kinds offered in the built-in action picker.
     static let builtIn: [ActionKind] = [.none, .openApp, .openURL, .shell, .hotkey, .text, .media, .page]
     var id: String { rawValue }
@@ -19,6 +19,8 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .media: return L("Media Key")
         case .page: return L("Switch Page")
         case .plugin: return L("Plugin Action")
+        case .folder: return L("Folder")
+        case .multi: return L("Multi-action")
         }
     }
 
@@ -33,6 +35,8 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .media: self = .media
         case .page: self = .page
         case .plugin: self = .plugin
+        case .folder: self = .folder
+        case .multi: self = .multi
         }
     }
 
@@ -47,6 +51,8 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .media: return .media(.playPause)
         case .page: return .page(.next)
         case .plugin: return .none
+        case .folder: return .none
+        case .multi: return .multi([])
         }
     }
 }
@@ -271,7 +277,7 @@ private struct ActionFields: View {
             accessibilityNote
         case .page(let target):
             PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
-        case .plugin:
+        case .plugin, .folder, .multi:
             EmptyView()
         }
     }

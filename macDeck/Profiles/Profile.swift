@@ -18,6 +18,8 @@ enum KeyStyle: String, Codable, CaseIterable {
 }
 
 struct KeyConfig: Codable, Equatable {
+    /// Stable identity, so multi-action steps can refer to this key wherever it moves.
+    var id: UUID
     var style: KeyStyle
     var title: String
     /// SF Symbol name (icon-and-text mode).
@@ -30,18 +32,20 @@ struct KeyConfig: Codable, Equatable {
     var titleColor: RGBColor = .white
     var action: ActionConfig
 
-    init(style: KeyStyle = .iconAndText, title: String, symbol: String? = nil, iconFile: String? = nil,
+    init(id: UUID = UUID(), style: KeyStyle = .iconAndText, title: String, symbol: String? = nil, iconFile: String? = nil,
          pictureFile: String? = nil, background: RGBColor = .black, titleColor: RGBColor = .white, action: ActionConfig) {
-        self.style = style; self.title = title; self.symbol = symbol; self.iconFile = iconFile
+        self.id = id; self.style = style; self.title = title; self.symbol = symbol; self.iconFile = iconFile
         self.pictureFile = pictureFile; self.background = background; self.titleColor = titleColor; self.action = action
     }
 
     private enum CodingKeys: String, CodingKey {
-        case style, title, symbol, iconFile, pictureFile, background, titleColor, action
+        case id, style, title, symbol, iconFile, pictureFile, background, titleColor, action
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        // Profiles before 0.4 have no key IDs; a fresh one is saved with the next write.
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         title = try c.decode(String.self, forKey: .title)
         symbol = try c.decodeIfPresent(String.self, forKey: .symbol)
         iconFile = try c.decodeIfPresent(String.self, forKey: .iconFile)
@@ -96,6 +100,18 @@ struct Page: Codable, Identifiable, Equatable {
     }
 }
 
+/// A set of keys opened by a `.folder` key. Slot (0,0) is the Back key: never stored, always nil here.
+struct Folder: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    /// Always `KeyPosition.count` entries, indexed by `KeyPosition.index`.
+    var keys: [KeyConfig?] = Array(repeating: nil, count: KeyPosition.count)
+
+    init(id: UUID = UUID(), name: String, keys: [KeyConfig?] = Array(repeating: nil, count: KeyPosition.count)) {
+        self.id = id; self.name = name; self.keys = keys
+    }
+}
+
 /// What a display-only secondary screen shows.
 enum ScreenWidget: Codable, Equatable {
     case none
@@ -119,12 +135,14 @@ struct Profile: Codable, Equatable {
     var brightness = 80
     /// One entry per secondary screen, top to bottom.
     var screens: [ScreenWidget] = Profile.defaultScreens
+    /// Folders opened by `.folder` keys on pages or in other folders.
+    var folders: [Folder] = []
 
-    init(pages: [Page], brightness: Int = 80, screens: [ScreenWidget] = Profile.defaultScreens) {
-        self.pages = pages; self.brightness = brightness; self.screens = screens
+    init(pages: [Page], brightness: Int = 80, screens: [ScreenWidget] = Profile.defaultScreens, folders: [Folder] = []) {
+        self.pages = pages; self.brightness = brightness; self.screens = screens; self.folders = folders
     }
 
-    private enum CodingKeys: String, CodingKey { case version, pages, brightness, screens }
+    private enum CodingKeys: String, CodingKey { case version, pages, brightness, screens, folders }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -132,6 +150,7 @@ struct Profile: Codable, Equatable {
         pages = try c.decode([Page].self, forKey: .pages)
         brightness = try c.decodeIfPresent(Int.self, forKey: .brightness) ?? 80
         screens = try c.decodeIfPresent([ScreenWidget].self, forKey: .screens) ?? Profile.defaultScreens
+        folders = try c.decodeIfPresent([Folder].self, forKey: .folders) ?? []
     }
 
     static func makeDefault() -> Profile {
