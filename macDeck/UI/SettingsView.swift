@@ -34,16 +34,24 @@ struct SettingsView: View {
                 }
             }
             Section {
-                HStack {
-                    Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundColor(trusted ? .green : .orange)
-                    Text(trusted ? L("Accessibility access granted") : L("Accessibility access needed for hotkeys and typing"))
-                    Spacer()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundColor(trusted ? .green : .orange)
+                        Text(trusted ? L("Accessibility access granted") : L("Accessibility access needed for hotkeys and typing"))
+                        Spacer()
+                    }
                     if !trusted {
-                        Button(L("Open Settings")) {
-                            KeyboardEvents.ensureAccessibility(prompt: true)
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        HStack {
+                            Button(L("Open Settings")) {
+                                KeyboardEvents.ensureAccessibility(prompt: true)
+                                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                            }
+                            Button(L("Reset Permission")) { KeyboardEvents.resetAccessibility() }
                         }
+                        Text(L("If macDeck is already in the list and switched on, but this still says access is needed, reset the permission and allow it again."))
+                            .font(.caption).foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

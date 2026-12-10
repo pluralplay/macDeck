@@ -28,6 +28,35 @@ enum KeyboardEvents {
 
     static let gate = AccessibilityGate(check: { ensureAccessibility(prompt: $0) })
 
+    /// Clears this app's Accessibility entry. A stale entry (left by an older build with another
+    /// signature) stays switched on in System Settings but no longer matches the running app.
+    static func resetAccessibilityCommand(bundleID: String) -> (executable: URL, arguments: [String]) {
+        (URL(fileURLWithPath: "/usr/bin/tccutil"), ["reset", "Accessibility", bundleID])
+    }
+
+    /// Resets the entry, then shows the system prompt so macDeck is listed again.
+    static func resetAccessibility() {
+        let bundleID = Bundle.main.bundleIdentifier ?? "io.github.pluralplay.macdeck"
+        let cmd = resetAccessibilityCommand(bundleID: bundleID)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process()
+            p.executableURL = cmd.executable
+            p.arguments = cmd.arguments
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            do {
+                try p.run()
+                let deadline = Date().addingTimeInterval(5)
+                while p.isRunning && Date() < deadline { usleep(50_000) }
+                if p.isRunning { p.terminate() }
+                else if p.terminationStatus != 0 { NSLog("macDeck: tccutil exited with %d", p.terminationStatus) }
+            } catch {
+                NSLog("macDeck: tccutil failed: %@", error.localizedDescription)
+            }
+            DispatchQueue.main.async { ensureAccessibility(prompt: true) }
+        }
+    }
+
     /// UTF-16 units grouped per user-visible character, so emoji stay whole.
     static func typingChunks(_ text: String) -> [[UInt16]] {
         text.map { Array(String($0).utf16) }

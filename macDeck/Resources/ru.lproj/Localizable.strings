@@ -213,3 +213,6 @@
 "Not checked yet" = "Ещё не проверялось";
 "Last checked: %@" = "Последняя проверка: %@";
 "Check for Updates…" = "Проверить обновления…";
+"Reset Permission" = "Сбросить разрешение";
+"If macDeck is already in the list and switched on, but this still says access is needed, reset the permission and allow it again." = "Если macDeck уже есть в списке и включён, а здесь всё равно просит доступ, сбросьте разрешение и разрешите заново.";
+"⚠ Accessibility access needed…" = "⚠ Нужен универсальный доступ…";

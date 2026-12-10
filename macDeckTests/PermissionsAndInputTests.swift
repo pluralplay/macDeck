@@ -18,6 +18,12 @@ final class PermissionsAndInputTests: XCTestCase {
         XCTAssertEqual(prompts, [false])
     }
 
+    func testResetAccessibilityCommand() {
+        let cmd = KeyboardEvents.resetAccessibilityCommand(bundleID: "io.github.pluralplay.macdeck")
+        XCTAssertEqual(cmd.executable.path, "/usr/bin/tccutil")
+        XCTAssertEqual(cmd.arguments, ["reset", "Accessibility", "io.github.pluralplay.macdeck"])
+    }
+
     func testTypingKeepsGraphemesTogether() {
         XCTAssertEqual(KeyboardEvents.typingChunks("a👍🏽б"), [[97], [0xD83D, 0xDC4D, 0xD83C, 0xDFFD], [0x431]])
     }

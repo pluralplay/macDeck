@@ -213,3 +213,6 @@
 "Not checked yet" = "Not checked yet";
 "Last checked: %@" = "Last checked: %@";
 "Check for Updates…" = "Check for Updates…";
+"Reset Permission" = "Reset Permission";
+"If macDeck is already in the list and switched on, but this still says access is needed, reset the permission and allow it again." = "If macDeck is already in the list and switched on, but this still says access is needed, reset the permission and allow it again.";
+"⚠ Accessibility access needed…" = "⚠ Accessibility access needed…";

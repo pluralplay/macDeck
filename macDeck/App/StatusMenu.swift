@@ -50,6 +50,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if device.state == .blockedByVendorApp {
             menu.addItem(item(L("Quit Stream Dock"), #selector(quitVendor)))
         }
+        if !KeyboardEvents.ensureAccessibility(prompt: false) {
+            menu.addItem(item(L("⚠ Accessibility access needed…"), #selector(settings)))
+        }
         menu.addItem(.separator())
         menu.addItem(item(L("Open Editor…"), #selector(editor), key: "e"))
         menu.addItem(item(L("Plugins…"), #selector(plugins)))
