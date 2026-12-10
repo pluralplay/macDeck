@@ -231,6 +231,50 @@ final class ProfileStore: ObservableObject {
         return n
     }
 
+    enum MoveResult: Equatable {
+        case moved(KeyPosition)
+        case noFreeSlot
+        case notAllowed
+    }
+
+    /// Moves the key at `pos` (open page or folder) into a folder, keeping its ID and plugin context.
+    func moveKey(from pos: KeyPosition, into folderID: UUID) -> MoveResult {
+        guard folder(folderID) != nil else { return .notAllowed }
+        if case .folder(let moving)? = key(at: pos)?.action, isFolder(folderID, inTreeOf: moving) { return .notAllowed }
+        return move(from: pos, to: .folder(folderID))
+    }
+
+    /// Moves the key at `pos` up to a breadcrumb level (0 = the page).
+    func moveKey(from pos: KeyPosition, toLevel level: Int) -> MoveResult {
+        guard level >= 0, level < folderPath.count else { return .notAllowed }
+        let target: KeyContainer = level == 0 ? .page(currentPageIndex) : .folder(folderPath[level - 1])
+        return move(from: pos, to: target)
+    }
+
+    private func move(from pos: KeyPosition, to target: KeyContainer) -> MoveResult {
+        let source = currentContainer
+        guard target != source, !isBackSlot(pos), let key = keys(in: source)[pos.index] else { return .notAllowed }
+        let targetKeys = keys(in: target)
+        let skip: Int? = { if case .folder = target { return KeyConfig.backSlot.index }; return nil }()
+        guard let free = targetKeys.indices.first(where: { $0 != skip && targetKeys[$0] == nil }) else { return .noFreeSlot }
+        setKey(nil, at: pos.index, in: source)
+        setKey(key, at: free, in: target)
+        save()
+        return .moved(KeyPosition(index: free))
+    }
+
+    /// True when `id` is `root` or one of its sub-folders.
+    private func isFolder(_ id: UUID, inTreeOf root: UUID) -> Bool {
+        var queue = [root], seen = Set<UUID>()
+        while let next = queue.popLast() {
+            if next == id { return true }
+            guard !seen.contains(next), let f = folder(next) else { continue }
+            seen.insert(next)
+            queue += Self.folderIDs(in: f.keys)
+        }
+        return false
+    }
+
     private func removeFolderTree(_ id: UUID) {
         var remove = Set<UUID>()
         var queue = [id]

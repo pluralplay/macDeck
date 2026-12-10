@@ -161,4 +161,57 @@ final class FolderStoreTests: XCTestCase {
         XCTAssertGreaterThan(fired, before)
         c.cancel()
     }
+    // MARK: - Moving keys
+
+    func testMoveIntoFolderKeepsIdentity() {
+        let (s, f) = storeWithFolder()
+        let ref = PluginActionRef(pluginUUID: "com.x", actionUUID: "com.x.a", context: "ctx-m")
+        s.update(key: pos(9), KeyConfig(style: .plugin, title: "", action: .plugin(ref)))
+        let id = s.key(at: pos(9))!.id
+        XCTAssertEqual(s.moveKey(from: pos(9), into: f), .moved(pos(1)))
+        XCTAssertNil(s.key(at: pos(9)))
+        let loc = s.locate(keyID: id)
+        XCTAssertEqual(loc?.container, .folder(f))
+        XCTAssertEqual(loc?.position, pos(1))
+        XCTAssertEqual(s.pluginAction(context: "ctx-m")?.container, .folder(f))
+    }
+
+    func testMoveUpToPage() {
+        let (s, f) = storeWithFolder()
+        s.openFolder(f)
+        s.update(key: pos(2), KeyConfig(title: "up", action: .text("u")))
+        let id = s.key(at: pos(2))!.id
+        XCTAssertEqual(s.moveKey(from: pos(2), toLevel: 0), .moved(pos(2)))   // first free slot of the default page
+        XCTAssertNil(s.key(at: pos(2)))
+        XCTAssertEqual(s.locate(keyID: id)?.container, .page(0))
+    }
+
+    func testMoveIntoFullFolder() {
+        let (s, f) = storeWithFolder()
+        s.openFolder(f)
+        for i in 1..<KeyPosition.count { s.update(key: pos(i), KeyConfig(title: "\(i)", action: .text("x"))) }
+        s.closeFolder()
+        s.update(key: pos(9), KeyConfig(title: "extra", action: .text("e")))
+        XCTAssertEqual(s.moveKey(from: pos(9), into: f), .noFreeSlot)
+        XCTAssertEqual(s.key(at: pos(9))?.title, "extra")
+    }
+
+    func testMoveFolderIntoItselfOrDescendant() {
+        let (s, a) = storeWithFolder(name: "A")
+        XCTAssertEqual(s.moveKey(from: pos(3), into: a), .notAllowed)
+        s.openFolder(a)
+        let b = s.createFolder(named: "B")
+        s.update(key: pos(5), KeyConfig(title: "B", action: .folder(b)))
+        s.closeFolder()
+        XCTAssertEqual(s.moveKey(from: pos(3), into: b), .notAllowed)
+        XCTAssertEqual(s.key(at: pos(3))?.action, .folder(a))
+    }
+
+    func testMoveBackSlotNotAllowed() {
+        let (s, f) = storeWithFolder()
+        s.openFolder(f)
+        XCTAssertEqual(s.moveKey(from: back, toLevel: 0), .notAllowed)
+        XCTAssertEqual(s.moveKey(from: pos(4), toLevel: 0), .notAllowed)   // empty slot
+        XCTAssertEqual(s.moveKey(from: pos(4), toLevel: 1), .notAllowed)   // same level
+    }
 }
