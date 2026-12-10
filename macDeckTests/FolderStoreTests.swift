@@ -235,4 +235,31 @@ final class FolderStoreTests: XCTestCase {
         s.update(key: pos(3), k)
         XCTAssertEqual(s.folder(f)?.name, "Stream")
     }
+
+    func testRevealMissingFolderDoesNothing() {
+        let s = ProfileStore(directory: dir)
+        let gone = UUID()
+        s.update(key: pos(4), KeyConfig(title: "Gone", action: .folder(gone)))
+        s.reveal(folder: gone)
+        XCTAssertFalse(s.isInFolder)
+        XCTAssertFalse(s.isBackSlot(back))
+    }
+
+    func testUnchangedGuardSkipsWhenViewOrKeyChanged() {
+        let (s, _) = storeWithFolder()
+        s.addPage()
+        s.goTo(.index(0))
+        var runs = 0
+        let run = s.onlyIfUnchanged(at: pos(3)) { runs += 1 }
+        s.goTo(.index(1))
+        run()
+        XCTAssertEqual(runs, 0, "another page is showing")
+        s.goTo(.index(0))
+        run()
+        XCTAssertEqual(runs, 1)
+        let other = s.onlyIfUnchanged(at: pos(3)) { runs += 1 }
+        s.update(key: pos(3), nil)
+        other()
+        XCTAssertEqual(runs, 1, "the key is gone")
+    }
 }

@@ -41,7 +41,7 @@ final class AutoPageController {
         self.store = store
         switcher = AutoPageSwitcher(ownBundleID: ownBundleID)
         // Any page change not made here (page bar, page keys, deleting a page) is the user's choice.
-        store.$currentPageIndex.dropFirst()
+        store.$currentPageIndex.dropFirst().removeDuplicates()
             .sink { [weak self] _ in
                 guard let self = self, !self.applying else { return }
                 self.switcher.userChangedPage()
@@ -61,7 +61,7 @@ final class AutoPageController {
     }
 
     func appActivated(_ bundleID: String?) {
-        guard let target = switcher.appActivated(bundleID, pages: store.profile.pages, currentPageID: store.currentPage.id)
+        guard let target = switcher.appActivated(bundleID, pages: store.profile.pages, currentPageID: store.currentPageID)
         else { return }
         applying = true
         store.goTo(pageID: target)

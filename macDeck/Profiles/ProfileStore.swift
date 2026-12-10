@@ -84,6 +84,9 @@ final class ProfileStore: ObservableObject {
     }
 
     /// What the device shows: the page, or the innermost open folder with its Back key.
+    /// The page showing, or the page under the open folders.
+    var currentPageID: UUID { profile.pages[currentPageIndex].id }
+
     var currentPage: Page {
         if let id = folderPath.last, let f = folder(id) {
             var keys = f.keys
@@ -178,13 +181,14 @@ final class ProfileStore: ObservableObject {
 
     /// Shows a folder wherever it lives: switches to its page and opens every folder on the way.
     func reveal(folder id: UUID) {
+        guard folder(id) != nil else { return }
         var chain = [id]
         var current = id
         var seen: Set<UUID> = [id]
         while let parent = parent(ofFolder: current) {
             switch parent.container {
             case .page(let i):
-                currentPageIndex = i
+                if currentPageIndex != i { currentPageIndex = i }
                 folderPath = chain.reversed()
                 return
             case .folder(let up):
@@ -193,6 +197,17 @@ final class ProfileStore: ObservableObject {
                 chain.append(up)
                 current = up
             }
+        }
+    }
+
+    /// Wraps an action confirmed later (an alert): it runs only if the same page or folder is showing
+    /// and the same key is still at `pos`.
+    func onlyIfUnchanged(at pos: KeyPosition, _ action: @escaping () -> Void) -> () -> Void {
+        let container = currentContainer
+        let keyID = key(at: pos)?.id
+        return { [weak self] in
+            guard let self = self, self.currentContainer == container, self.key(at: pos)?.id == keyID else { return }
+            action()
         }
     }
 

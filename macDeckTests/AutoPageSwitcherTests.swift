@@ -107,6 +107,43 @@ final class AutoPageControllerTests: XCTestCase {
         XCTAssertEqual(store.currentPageIndex, 1)
     }
 
+    /// A folder key on page `i`; returns the folder ID.
+    func folder(onPage i: Int) -> UUID {
+        store.goTo(.index(i))
+        let f = store.createFolder(named: "F\(i)")
+        store.update(key: KeyPosition(index: 3), KeyConfig(title: "F\(i)", action: .folder(f)))
+        return f
+    }
+
+    func testOpenFolderStillReturnsToItsPage() {
+        let f = folder(onPage: 1)
+        let c = AutoPageController(store: store, ownBundleID: "own", observeWorkspace: false)
+        store.openFolder(f)
+        c.appActivated("com.apple.Safari")
+        XCTAssertEqual(store.currentPageIndex, 2)
+        c.appActivated("com.apple.Finder")
+        XCTAssertEqual(store.currentPageIndex, 1, "returns to the page under the folder")
+    }
+
+    func testRevealOnSamePageKeepsReturnPage() {
+        let f = folder(onPage: 2)
+        store.goTo(.index(1))
+        let c = AutoPageController(store: store, ownBundleID: "own", observeWorkspace: false)
+        c.appActivated("com.apple.Safari")
+        store.reveal(folder: f)
+        c.appActivated("com.apple.Finder")
+        XCTAssertEqual(store.currentPageIndex, 1, "opening a folder on the same page is not a page change")
+    }
+
+    func testBoundAppKeepsFolderOpenOnItsPage() {
+        let f = folder(onPage: 2)
+        let c = AutoPageController(store: store, ownBundleID: "own", observeWorkspace: false)
+        store.openFolder(f)
+        c.appActivated("com.apple.Finder")
+        c.appActivated("com.apple.Safari")
+        XCTAssertEqual(store.folderPath, [f], "already on Safari's page: the folder stays open")
+    }
+
     func testManualChangeWhileAutoSwitchedStays() {
         let c = AutoPageController(store: store, ownBundleID: "own", observeWorkspace: false)
         c.appActivated("com.apple.Safari")

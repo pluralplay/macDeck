@@ -76,7 +76,7 @@ struct KeyInspectorView: View {
     /// Runs `change` now, or after confirming when it would delete a non-empty folder.
     private func guardFolder(_ change: @escaping () -> Void) {
         if let n = store.folderDeletionCount(at: position) {
-            pendingDelete = PendingFolderDelete(name: config.wrappedValue.title, count: n, perform: change)
+            pendingDelete = PendingFolderDelete(name: config.wrappedValue.title, count: n, perform: store.onlyIfUnchanged(at: position, change))
         } else {
             change()
         }

@@ -85,7 +85,7 @@ struct EditorView: View {
             selected = .key(pos)
         }
         if let n = store.folderDeletionCount(at: pos) {
-            pendingDelete = PendingFolderDelete(name: store.key(at: pos)?.title ?? "", count: n, perform: apply)
+            pendingDelete = PendingFolderDelete(name: store.key(at: pos)?.title ?? "", count: n, perform: store.onlyIfUnchanged(at: pos, apply))
         } else {
             apply()
         }
