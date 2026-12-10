@@ -21,7 +21,7 @@ final class DeckController {
         device.onKeyPress = { [weak self] pos in self?.keyPressed(pos) }
 
         // Coalesce bursts of edits into one redraw.
-        store.$profile.combineLatest(store.$currentPageIndex)
+        store.viewChanges
             .debounce(for: .milliseconds(30), scheduler: RunLoop.main)
             .sink { [weak self] _ in self?.redrawAll() }
             .store(in: &bag)
@@ -62,8 +62,9 @@ final class DeckController {
     }
 
     private func keyPressed(_ pos: KeyPosition) {
-        guard let action = store.key(at: pos)?.action else { return }
-        runner.run(action)
+        if store.isBackSlot(pos) { return store.closeFolder() }
+        guard let key = store.key(at: pos) else { return }
+        runner.run(key.action, fromKey: key.id)
     }
 
     func redrawAll() {

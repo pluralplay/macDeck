@@ -34,7 +34,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let firstLaunch = !FileManager.default.fileExists(atPath: ProfileStore.defaultDirectory.appendingPathComponent("profile.json").path)
         let store = ProfileStore()
         let device = DeviceManager()
-        let runner = ActionRunner(pageHandler: { [weak store] in store?.goTo($0) })
+        let runner = ActionRunner(pageHandler: { [weak store] in store?.goTo($0) },
+                                  folderHandler: { [weak store] in store?.reveal(folder: $0) },
+                                  keyLookup: { [weak store] in store?.locate(keyID: $0)?.key })
         self.store = store
         self.device = device
         self.runner = runner

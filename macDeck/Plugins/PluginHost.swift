@@ -116,7 +116,7 @@ final class PluginHost: ObservableObject {
         started = true
         library.$plugins.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.libraryChanged() }.store(in: &bag)
-        store.$profile.combineLatest(store.$currentPageIndex).dropFirst().receive(on: DispatchQueue.main)
+        store.viewChanges.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refresh() }.store(in: &bag)
         let nc = NSWorkspace.shared.notificationCenter
         observers.append(nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in

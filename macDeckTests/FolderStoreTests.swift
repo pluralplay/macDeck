@@ -214,4 +214,15 @@ final class FolderStoreTests: XCTestCase {
         XCTAssertEqual(s.moveKey(from: pos(4), toLevel: 0), .notAllowed)   // empty slot
         XCTAssertEqual(s.moveKey(from: pos(4), toLevel: 1), .notAllowed)   // same level
     }
+    func testRevealFromMacroJumpsToRealLocation() {
+        let s = ProfileStore(directory: dir)
+        s.addPage()
+        s.goTo(.index(1))
+        let f = s.createFolder(named: "F")
+        s.update(key: pos(4), KeyConfig(title: "F", action: .folder(f)))
+        s.goTo(.index(0))
+        s.reveal(folder: f)
+        XCTAssertEqual(s.currentPageIndex, 1)
+        XCTAssertEqual(s.folderPath, [f])
+    }
 }
