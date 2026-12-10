@@ -3,7 +3,9 @@
 # keeping each item's entitlements. Fails unless the result is valid and its designated requirement
 # is tied to the certificate, not to the cdhash: that is what lets macOS keep Accessibility across updates.
 #
-# Usage: Scripts/sign-app.sh <path/to/macDeck.app> <identity name or SHA-1> <keychain>
+# Usage: Scripts/sign-app.sh <path/to/macDeck.app> <identity SHA-1 (or name)> <keychain>
+# Pass the SHA-1: then the requirement must name exactly that certificate, so a different
+# certificate with the same name can never ship (it would break every user's Accessibility grant).
 set -euo pipefail
 
 app="${1:?app path}"
@@ -32,4 +34,11 @@ echo "$req" | grep '^designated'
 if ! echo "$req" | grep -Eq "identifier \"$bundle_id\" and certificate (leaf|root) = H\""; then
   echo "error: designated requirement is not tied to the signing certificate" >&2
   exit 1
+fi
+if [[ "$identity" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+  sha1="$(echo "$identity" | tr 'A-F' 'a-f')"
+  if ! echo "$req" | grep -q "H\"$sha1\""; then
+    echo "error: signed with a certificate other than $identity" >&2
+    exit 1
+  fi
 fi
