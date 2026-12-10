@@ -262,4 +262,27 @@ final class FolderStoreTests: XCTestCase {
         other()
         XCTAssertEqual(runs, 1, "the key is gone")
     }
+
+    func testNextPreviousPageNotAllowedInFolder() {
+        let (s, f) = storeWithFolder()
+        s.openFolder(f)
+        s.update(key: pos(5), KeyConfig(title: "Next", action: .page(.next)))
+        s.update(key: pos(6), KeyConfig(title: "Prev", action: .page(.previous)))
+        XCTAssertNil(s.key(at: pos(5)))
+        XCTAssertNil(s.key(at: pos(6)))
+        s.update(key: pos(7), KeyConfig(title: "Page 2", action: .page(.index(1))))
+        XCTAssertNotNil(s.key(at: pos(7)), "going to a given page is fine")
+        XCTAssertFalse(ProfileStore.allows(.page(.next), in: .folder(f)))
+        XCTAssertTrue(ProfileStore.allows(.page(.next), in: .page(0)))
+        XCTAssertFalse(ProfileStore.allows(.multi([.pause(milliseconds: 100), .action(.page(.previous))]), in: .folder(f)))
+        XCTAssertTrue(ProfileStore.allows(.multi([.action(.page(.index(0)))]), in: .folder(f)))
+        XCTAssertTrue(ProfileStore.allows(.multi([.action(.page(.next))]), in: .page(0)))
+    }
+
+    func testNextPageKeyCannotMoveIntoFolder() {
+        let (s, f) = storeWithFolder()
+        s.update(key: pos(8), KeyConfig(title: "Next", action: .page(.next)))
+        XCTAssertEqual(s.moveKey(from: pos(8), into: f), .notAllowed)
+        XCTAssertNotNil(s.key(at: pos(8)))
+    }
 }

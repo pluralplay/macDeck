@@ -53,9 +53,9 @@ struct EditorView: View {
             Divider()
             Group {
                 if let host = pluginHost {
-                    ActionPaletteView(library: host.library, onApply: applyToSelected, openPlugins: openPlugins)
+                    ActionPaletteView(library: host.library, onApply: applyToSelected, openPlugins: openPlugins, inFolder: store.isInFolder)
                 } else {
-                    ActionPaletteView(library: PluginLibrary.empty, onApply: applyToSelected, openPlugins: openPlugins)
+                    ActionPaletteView(library: PluginLibrary.empty, onApply: applyToSelected, openPlugins: openPlugins, inFolder: store.isInFolder)
                 }
             }
             .frame(width: 260)

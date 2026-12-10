@@ -45,6 +45,14 @@ final class ActionPaletteTests: XCTestCase {
         XCTAssertNil(PaletteItem(dragID: "3"))
     }
 
+    func testNoNextPreviousPageInFolder() {
+        let pages = ActionPalette.groups(plugins: [], inFolder: true).first { $0.id == "builtin.pages" }!.entries.map(\.item)
+        XCTAssertFalse(pages.contains(.page(.next)))
+        XCTAssertFalse(pages.contains(.page(.previous)))
+        XCTAssertTrue(pages.contains(.builtIn(.folder)))
+        XCTAssertTrue(ActionPalette.groups(plugins: []).first { $0.id == "builtin.pages" }!.entries.map(\.item).contains(.page(.next)))
+    }
+
     func testFolderAndMultiPaletteItems() throws {
         for item in [PaletteItem.builtIn(.folder), .builtIn(.multi)] { XCTAssertEqual(PaletteItem(dragID: item.dragID), item) }
         let groups = ActionPalette.groups(plugins: [])

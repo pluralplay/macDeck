@@ -42,6 +42,11 @@ enum ActionKind: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Inside a folder "Switch Page" starts as "Go to Page 1": next/previous aren't allowed there.
+    func defaultAction(inFolder: Bool) -> ActionConfig {
+        inFolder && self == .page ? .page(.index(0)) : defaultAction
+    }
+
     var defaultAction: ActionConfig {
         switch self {
         case .none: return .none
@@ -132,7 +137,7 @@ struct KeyInspectorView: View {
                 get: { if case .multi(let s) = config.wrappedValue.action { return s } else { return [] } },
                 set: { config.wrappedValue.action = .multi($0) }), editingKeyID: config.wrappedValue.id)
         default:
-            ActionFields(action: config.action, onAppChosen: appChosen)
+            ActionFields(action: config.action, onAppChosen: appChosen, inFolder: store.isInFolder)
         }
     }
 
@@ -144,7 +149,7 @@ struct KeyInspectorView: View {
             if c.title.isEmpty { c.title = L("Folder") }
             if c.symbol == nil && c.iconFile == nil { c.symbol = ActionPalette.builtInSymbol(.folder) }
         } else {
-            c.action = k.defaultAction
+            c.action = k.defaultAction(inFolder: store.isInFolder)
         }
         config.wrappedValue = c
     }
@@ -286,6 +291,8 @@ private extension View {
 struct ActionFields: View {
     @Binding var action: ActionConfig
     let onAppChosen: (String) -> Void
+    /// The key lives in a folder: no next/previous page.
+    var inFolder = false
 
     var body: some View {
         switch action {
@@ -325,7 +332,7 @@ struct ActionFields: View {
             }.labelsHidden()
             accessibilityNote
         case .page(let target):
-            PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }))
+            PageTargetFields(target: Binding(get: { target }, set: { action = .page($0) }), allowsNextPrevious: !inFolder)
         case .plugin, .folder, .multi:
             EmptyView()
         }
@@ -339,6 +346,7 @@ struct ActionFields: View {
 
 private struct PageTargetFields: View {
     @Binding var target: PageTarget
+    var allowsNextPrevious = true
 
     private enum Kind: Hashable { case next, previous, index }
 
@@ -347,8 +355,10 @@ private struct PageTargetFields: View {
         Picker(L("Page"), selection: Binding(get: { kind }, set: { k in
             switch k { case .next: target = .next; case .previous: target = .previous; case .index: target = .index(0) }
         })) {
-            Text(L("Next Page")).tag(Kind.next)
-            Text(L("Previous Page")).tag(Kind.previous)
+            if allowsNextPrevious {
+                Text(L("Next Page")).tag(Kind.next)
+                Text(L("Previous Page")).tag(Kind.previous)
+            }
             Text(L("Go to Page")).tag(Kind.index)
         }.labelsHidden()
         if case .index(let i) = target {

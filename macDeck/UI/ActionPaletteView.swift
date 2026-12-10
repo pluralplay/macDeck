@@ -6,11 +6,12 @@ struct ActionPaletteView: View {
     /// Double-click: put the action on the selected key.
     let onApply: (PaletteItem) -> Void
     let openPlugins: () -> Void
+    var inFolder = false
     @State private var query = ""
     @State private var collapsed: Set<String> = []
 
     var body: some View {
-        let groups = ActionPalette.filter(ActionPalette.groups(plugins: library.plugins), query: query)
+        let groups = ActionPalette.filter(ActionPalette.groups(plugins: library.plugins, inFolder: inFolder), query: query)
         VStack(spacing: 0) {
             TextField(L("Search actions"), text: $query)
                 .textFieldStyle(.roundedBorder)

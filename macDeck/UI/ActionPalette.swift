@@ -106,7 +106,9 @@ enum ActionPalette {
         }
     }
 
-    static func groups(plugins: [PluginManifest], language: String = PluginLanguage.current) -> [PaletteGroup] {
+    /// `inFolder`: no next/previous page (they make no sense inside a folder).
+    static func groups(plugins: [PluginManifest], inFolder: Bool = false, language: String = PluginLanguage.current) -> [PaletteGroup] {
+        let pageTargets: [PageTarget] = inFolder ? [] : [.next, .previous]
         let system: [ActionKind] = [.openApp, .openURL, .shell, .hotkey, .text, .multi]
         var out = [
             PaletteGroup(id: "builtin.system", title: L("General"), symbol: "gearshape", image: nil,
@@ -114,7 +116,7 @@ enum ActionPalette {
             PaletteGroup(id: "builtin.media", title: L("Media"), symbol: "music.note", image: nil,
                          entries: MediaKey.allCases.map { PaletteEntry(item: .media($0), title: $0.title, symbol: mediaSymbol($0), image: nil, tooltip: nil) }),
             PaletteGroup(id: "builtin.pages", title: L("Pages"), symbol: "rectangle.stack", image: nil,
-                         entries: [PageTarget.next, .previous].map { PaletteEntry(item: .page($0), title: pageTitle($0), symbol: pageSymbol($0), image: nil, tooltip: nil) }
+                         entries: pageTargets.map { PaletteEntry(item: .page($0), title: pageTitle($0), symbol: pageSymbol($0), image: nil, tooltip: nil) }
                             + [PaletteEntry(item: .builtIn(.folder), title: ActionKind.folder.title, symbol: builtInSymbol(.folder), image: nil, tooltip: nil)]),
         ]
         for (plugin, actions) in PluginActionMenu.pickable(plugins) {

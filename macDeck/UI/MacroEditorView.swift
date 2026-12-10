@@ -34,9 +34,11 @@ enum MacroStepSummary {
     }
 
     /// A macro may press any key except multi-actions (no nesting), itself and the Back key.
-    static func pickable(_ key: KeyConfig, editingKeyID: UUID) -> Bool {
+    /// A macro inside a folder may not press next/previous page keys either.
+    static func pickable(_ key: KeyConfig, editingKeyID: UUID, inFolder: Bool = false) -> Bool {
         if key.id == editingKeyID || key.id == KeyConfig.back.id { return false }
         if case .multi = key.action { return false }
+        if inFolder, case .page(let t) = key.action, t == .next || t == .previous { return false }
         return true
     }
 }
@@ -63,12 +65,12 @@ struct MacroEditorView: View {
                 Button(L("Press Key…")) { picking = true }
                 Button(L("Pause")) { steps.append(.pause(milliseconds: MacroStep.defaultPause)) }
                 Divider()
-                ForEach(Self.inlineKinds) { k in Button(k.title) { steps.append(.action(k.defaultAction)) } }
+                ForEach(Self.inlineKinds) { k in Button(k.title) { steps.append(.action(k.defaultAction(inFolder: store.isInFolder))) } }
             }
             .fixedSize()
         }
         .sheet(isPresented: $picking) {
-            MacroKeyPicker(store: store, editingKeyID: editingKeyID,
+            MacroKeyPicker(store: store, editingKeyID: editingKeyID, inFolder: store.isInFolder,
                            onPick: { steps.append(.key($0)); picking = false },
                            onCancel: { picking = false })
         }
@@ -101,7 +103,7 @@ struct MacroEditorView: View {
             }
             .buttonStyle(.borderless)
             if case .action(let a) = step {
-                ActionFields(action: Binding(get: { a }, set: { set(i, .action($0)) }), onAppChosen: { set(i, .action(.openApp(path: $0))) })
+                ActionFields(action: Binding(get: { a }, set: { set(i, .action($0)) }), onAppChosen: { set(i, .action(.openApp(path: $0))) }, inFolder: store.isInFolder)
                     .padding(.leading, 52)
             }
         }
@@ -132,6 +134,7 @@ struct MacroEditorView: View {
 private struct MacroKeyPicker: View {
     @ObservedObject var store: ProfileStore
     let editingKeyID: UUID
+    let inFolder: Bool
     let onPick: (UUID) -> Void
     let onCancel: () -> Void
     @State private var pageIndex = 0
@@ -176,7 +179,7 @@ private struct MacroKeyPicker: View {
                         let pos = KeyPosition(row: row, col: col)
                         let inFolderBack = !path.isEmpty && pos == KeyConfig.backSlot
                         let key = inFolderBack ? KeyConfig.back : (keys.indices.contains(pos.index) ? keys[pos.index] : nil)
-                        tile(key, enabled: !inFolderBack && key.map { MacroStepSummary.pickable($0, editingKeyID: editingKeyID) } == true)
+                        tile(key, enabled: !inFolderBack && key.map { MacroStepSummary.pickable($0, editingKeyID: editingKeyID, inFolder: inFolder) } == true)
                     }
                 }
             }

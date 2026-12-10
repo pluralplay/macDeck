@@ -84,6 +84,17 @@ final class ProfileStore: ObservableObject {
     }
 
     /// What the device shows: the page, or the innermost open folder with its Back key.
+    /// Next/previous page make no sense inside a folder: not as a key there, nor as a step of a macro there.
+    static func allows(_ action: ActionConfig, in container: KeyContainer) -> Bool {
+        guard case .folder = container else { return true }
+        switch action {
+        case .page(.next), .page(.previous): return false
+        case .multi(let steps):
+            return !steps.contains { if case .action(let a) = $0 { return !allows(a, in: container) }; return false }
+        default: return true
+        }
+    }
+
     /// The page showing, or the page under the open folders.
     var currentPageID: UUID { profile.pages[currentPageIndex].id }
 
@@ -113,6 +124,7 @@ final class ProfileStore: ObservableObject {
     func update(key pos: KeyPosition, _ config: KeyConfig?) {
         guard !isBackSlot(pos) else { return }
         let container = currentContainer
+        if let c = config, !Self.allows(c.action, in: container) { return }
         let old = keys(in: container)[pos.index]
         var new = config
         if let o = old, var n = new { n.id = o.id; new = n }
@@ -273,7 +285,8 @@ final class ProfileStore: ObservableObject {
 
     private func move(from pos: KeyPosition, to target: KeyContainer) -> MoveResult {
         let source = currentContainer
-        guard target != source, !isBackSlot(pos), let key = keys(in: source)[pos.index] else { return .notAllowed }
+        guard target != source, !isBackSlot(pos), let key = keys(in: source)[pos.index],
+              Self.allows(key.action, in: target) else { return .notAllowed }
         let targetKeys = keys(in: target)
         let skip: Int? = { if case .folder = target { return KeyConfig.backSlot.index }; return nil }()
         guard let free = targetKeys.indices.first(where: { $0 != skip && targetKeys[$0] == nil }) else { return .noFreeSlot }

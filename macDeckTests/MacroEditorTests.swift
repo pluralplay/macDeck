@@ -52,4 +52,14 @@ final class MacroEditorTests: XCTestCase {
         XCTAssertFalse(MacroStepSummary.pickable(KeyConfig(id: me, title: "", action: .text("a")), editingKeyID: me))
         XCTAssertFalse(MacroStepSummary.pickable(KeyConfig.back, editingKeyID: me))
     }
+
+    func testNextPreviousPageKeysNotPickableInFolder() {
+        let next = KeyConfig(title: "Next", action: .page(.next))
+        let go = KeyConfig(title: "Go", action: .page(.index(1)))
+        XCTAssertTrue(MacroStepSummary.pickable(next, editingKeyID: UUID()))
+        XCTAssertFalse(MacroStepSummary.pickable(next, editingKeyID: UUID(), inFolder: true))
+        XCTAssertTrue(MacroStepSummary.pickable(go, editingKeyID: UUID(), inFolder: true))
+        XCTAssertEqual(ActionKind.page.defaultAction(inFolder: true), .page(.index(0)))
+        XCTAssertEqual(ActionKind.page.defaultAction(inFolder: false), .page(.next))
+    }
 }
