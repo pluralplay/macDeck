@@ -227,3 +227,12 @@
 "The Back key can’t be changed." = "The Back key can’t be changed.";
 "Drag a key onto a step of the path to move it there" = "Drag a key onto a step of the path to move it there";
 "%d keys inside. Double-click the key to open it." = "%d keys inside. Double-click the key to open it.";
+"Key deleted" = "Key deleted";
+"Pause %d ms" = "Pause %d ms";
+"No steps yet: add keys to press, pauses and actions." = "No steps yet: add keys to press, pauses and actions.";
+"Add Step" = "Add Step";
+"Press Key…" = "Press Key…";
+"Pause" = "Pause";
+"ms" = "ms";
+"Pick a key to press" = "Pick a key to press";
+"Click a key to add it. Double-click a folder to look inside." = "Click a key to add it. Double-click a folder to look inside.";

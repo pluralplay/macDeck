@@ -128,7 +128,9 @@ struct KeyInspectorView: View {
         case .folder(let id):
             folderFields(id)
         case .multi:
-            Text(L("Multi-action")).foregroundColor(.secondary)
+            MacroEditorView(store: store, steps: Binding(
+                get: { if case .multi(let s) = config.wrappedValue.action { return s } else { return [] } },
+                set: { config.wrappedValue.action = .multi($0) }), editingKeyID: config.wrappedValue.id)
         default:
             ActionFields(action: config.action, onAppChosen: appChosen)
         }
@@ -281,7 +283,7 @@ private extension View {
 }
 
 /// Editors for the selected action's parameters.
-private struct ActionFields: View {
+struct ActionFields: View {
     @Binding var action: ActionConfig
     let onAppChosen: (String) -> Void
 
