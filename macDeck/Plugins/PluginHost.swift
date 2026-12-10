@@ -429,7 +429,10 @@ final class PluginHost: ObservableObject {
             appearance.showOverlay(.alert, context: loc.ref.context)
             return
         }
-        for event in ["keyDown", "keyUp"] {
+        // Pressed by a multi-action while not on screen: the plugin never saw willAppear for it. Many plugins
+        // (the common Mirabox template among them) only learn settings there or from didReceiveSettings.
+        let events = visible[loc.ref.context] == nil ? ["didReceiveSettings", "keyDown", "keyUp"] : ["keyDown", "keyUp"]
+        for event in events {
             send(SDKOutgoing.actionEvent(event, action: loc.ref.actionUUID, context: loc.ref.context, device: device.id,
                                          settings: loc.ref.settings, coordinates: SDKCoordinates(loc.position), state: loc.ref.state), to: conn)
         }

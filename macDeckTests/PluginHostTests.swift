@@ -276,6 +276,25 @@ final class PluginHostTests: XCTestCase {
         XCTAssertEqual(store.pluginAction(context: "CTX-M")?.ref.state, 0, "DisableAutomaticStates")
     }
 
+    func testMacroPressesPluginKeyInClosedFolder() throws {
+        let f = store.createFolder(named: "OBS")
+        store.update(key: KeyPosition(index: 3), KeyConfig(title: "OBS", action: .folder(f)))
+        store.openFolder(f)
+        place("CTX-F", action: "com.test.clock.time", at: KeyPosition(index: 6))
+        let keyID = store.key(at: KeyPosition(index: 6))!.id
+        store.closeFolder()
+        try register()
+        let runner = ActionRunner(pageHandler: { _ in }, keyLookup: { [unowned self] in self.store.locate(keyID: $0)?.key })
+        runner.pluginHandler = { [unowned self] in self.host.keyPressed($0) }
+        let before = transport.sent.count
+        runner.run(.multi([.key(keyID)]), fromKey: UUID())
+        let events = transport.sent[before...].map { SDKFixtures.json($0.1) }
+        // Off screen the plugin never got willAppear: send the settings first (common Mirabox plugins read them from there).
+        XCTAssertEqual(events.map { $0["event"]?.stringValue }, ["didReceiveSettings", "keyDown", "keyUp"])
+        XCTAssertEqual(events.map { $0["context"]?.stringValue }, ["CTX-F", "CTX-F", "CTX-F"])
+        XCTAssertTrue(store.pluginActions.map(\.context).contains("CTX-F"), "a plugin placed only in a folder stays in use")
+    }
+
     func testKeyPressWithoutRunningPluginShowsAlert() {
         host.start()
         host.keyPressed(store.pluginAction(context: ctx)!.ref)
