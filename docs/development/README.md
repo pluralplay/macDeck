@@ -91,6 +91,14 @@ row 2    15   12    9    6    3  |  18
   - native binaries.
 
   Property Inspectors are shown in the editor. Built-in actions and plugin actions share one model.
+- **Keys, folders, multi-actions** (since 0.4).
+  - Every `KeyConfig` has a stable `id` (profiles from 0.3 get one on load). It survives edits, replacing the action in place, swaps and moves; only deleting the key ends it.
+  - `Profile.folders` holds folders; a key with `.folder(id)` opens one. Folders never appear in `profile.pages`, so `page(.index(n))`, next/previous and the page list are unaffected. Folders no key reaches are dropped on load.
+  - `ProfileStore.folderPath` is the open folder chain (not saved). `currentPage` returns the innermost folder with the synthesized Back key (`KeyConfig.back`) in slot (0,0); that slot is never stored or writable. Page switches clear the path; `reveal(folder:)` jumps to a folder wherever it lives. `viewChanges` fires on profile, page or folder changes and drives redraws and plugin visibility.
+  - Replacing or clearing a folder key deletes its folder tree (the editor asks first). `moveKey(from:into:)` / `moveKey(from:toLevel:)` move a key with its ID and plugin context.
+  - `.multi([MacroStep])`: steps are `.key(id)` (press that key, wherever it is), `.pause(milliseconds:)` (50–10 000) and `.action` (built-in actions only). `ActionRunner` runs them in order on the main queue; a macro never presses itself or another multi-action, a second press while it runs is ignored, a missing key is skipped.
+  - A plugin key pressed by a macro while not on screen first gets `didReceiveSettings`: many Mirabox plugins (the common `utils/common.js` template, e.g. HTTP Request) only learn settings from `willAppear` or that message.
+  - **Downgrade:** a profile with folders or multi-actions does not load in 0.3 (it is moved to `profile.json.bak-…` and the default profile is used).
 
 ## Plugin catalog
 
@@ -174,7 +182,7 @@ Not done yet, roughly in order of value:
 
 - Developer ID with notarization (removes the Gatekeeper prompt).
 - Prove the first real update (0.3 → next release) end to end.
-- More Mirabox / Ajazz models; multi-actions.
+- More Mirabox / Ajazz models.
 - Plugin hardening:
   - `openUrl`: switch from a denylist to an allowlist (http, https, mailto);
   - inject the plugin connection secret only into the plugin's own file URLs;

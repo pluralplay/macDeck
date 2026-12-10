@@ -34,6 +34,7 @@ macDeck does not flash devices. Reflashing is done with the vendors' own tools a
 **Keys and pages**
 - 15 keys, each with a picture or an SF Symbol plus title, background and text colours
 - Unlimited pages; drag keys to rearrange; pages that switch on their own when an app comes to the front
+- Folders: a key opens a nested set of keys with a Back key in the corner; folders can hold folders, and keys can be dragged into a folder or back up
 - The three small screens next to the keys: clock, date, page, current app, CPU, memory, any text or picture
 - Brightness, and a custom boot logo stored in the device itself
 
@@ -43,6 +44,7 @@ macDeck does not flash devices. Reflashing is done with the vendors' own tools a
 - Press a hotkey or type text
 - Media keys: play/pause, next/previous track, volume, mute
 - Switch pages
+- Multi-actions: one key presses other keys (plugin keys included), types, waits and so on, step by step
 
 **Plugins**
 - Runs plugins built for **Elgato Stream Deck** and **Mirabox Stream Dock** (`.sdPlugin`): HTML/JavaScript, Node.js and native ones
@@ -95,7 +97,6 @@ Everything is in `~/Library/Application Support/macDeck/`: your profile and page
 
 - Developer ID signing
 - More Mirabox and Ajazz models
-- Multi-actions
 
 ## Support the project
 
