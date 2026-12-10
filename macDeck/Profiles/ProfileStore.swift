@@ -1,10 +1,35 @@
+import Combine
 import Foundation
 
-/// Owns the profile on disk and the current page.
+/// Where a key lives: on a top-level page or inside a folder.
+enum KeyContainer: Equatable {
+    case page(Int)
+    case folder(UUID)
+}
+
+/// One step of the editor's breadcrumb: the page (`id` nil), then each open folder.
+struct Crumb: Equatable {
+    let id: UUID?
+    let name: String
+}
+
+/// Owns the profile on disk, the current page and the open folders.
 final class ProfileStore: ObservableObject {
-    @Published private(set) var profile: Profile
+    @Published private(set) var profile: Profile {
+        didSet { trimFolderPath() }
+    }
     @Published var currentPageIndex = 0 {
-        didSet { if !profile.pages.indices.contains(currentPageIndex) { currentPageIndex = 0 } }
+        didSet {
+            if !profile.pages.indices.contains(currentPageIndex) { currentPageIndex = 0 }
+            if currentPageIndex != oldValue { folderPath = [] }
+        }
+    }
+    /// Open folders, outermost first; empty while a page itself is shown.
+    @Published private(set) var folderPath: [UUID] = []
+
+    /// Fires whenever what the device shows may have changed: profile, page or open folder.
+    var viewChanges: AnyPublisher<Void, Never> {
+        Publishers.CombineLatest3($profile, $currentPageIndex, $folderPath).map { _ in () }.eraseToAnyPublisher()
     }
 
     let directory: URL
@@ -20,7 +45,27 @@ final class ProfileStore: ObservableObject {
     init(directory: URL = ProfileStore.defaultDirectory) {
         self.directory = directory
         try? FileManager.default.createDirectory(at: directory.appendingPathComponent("icons"), withIntermediateDirectories: true)
-        profile = Self.load(from: directory.appendingPathComponent("profile.json")) ?? .makeDefault()
+        profile = Self.load(from: directory.appendingPathComponent("profile.json")).map(Self.pruned) ?? .makeDefault()
+    }
+
+    /// Drops folders that no key can reach (and malformed ones).
+    static func pruned(_ p: Profile) -> Profile {
+        var p = p
+        p.folders.removeAll { $0.keys.count != KeyPosition.count }
+        let byID = Dictionary(p.folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var reachable = Set<UUID>()
+        var queue = p.pages.flatMap { Self.folderIDs(in: $0.keys) }
+        while let id = queue.popLast() {
+            guard !reachable.contains(id), let f = byID[id] else { continue }
+            reachable.insert(id)
+            queue += Self.folderIDs(in: f.keys)
+        }
+        p.folders.removeAll { !reachable.contains($0.id) }
+        return p
+    }
+
+    private static func folderIDs(in keys: [KeyConfig?]) -> [UUID] {
+        keys.compactMap { if case .folder(let id)? = $0?.action { return id } else { return nil } }
     }
 
     /// Loads the profile; a file that cannot be decoded is moved aside so it is never overwritten.
@@ -38,11 +83,20 @@ final class ProfileStore: ObservableObject {
         return nil
     }
 
-    var currentPage: Page { profile.pages[currentPageIndex] }
+    /// What the device shows: the page, or the innermost open folder with its Back key.
+    var currentPage: Page {
+        if let id = folderPath.last, let f = folder(id) {
+            var keys = f.keys
+            keys[KeyConfig.backSlot.index] = KeyConfig.back
+            return Page(id: f.id, name: f.name, keys: keys)
+        }
+        return profile.pages[currentPageIndex]
+    }
 
     func key(at pos: KeyPosition) -> KeyConfig? { currentPage.keys[pos.index] }
 
     func goTo(_ target: PageTarget) {
+        folderPath = []
         let n = profile.pages.count
         switch target {
         case .next: currentPageIndex = (currentPageIndex + 1) % n
@@ -51,16 +105,172 @@ final class ProfileStore: ObservableObject {
         }
     }
 
+    /// Replaces the key in the open page or folder. A key that stays a key keeps its ID, so
+    /// multi-action steps follow it; replacing a folder key deletes that folder's tree.
     func update(key pos: KeyPosition, _ config: KeyConfig?) {
-        profile.pages[currentPageIndex].keys[pos.index] = config
+        guard !isBackSlot(pos) else { return }
+        let container = currentContainer
+        let old = keys(in: container)[pos.index]
+        var new = config
+        if let o = old, var n = new { n.id = o.id; new = n }
+        setKey(new, at: pos.index, in: container)
+        if case .folder(let id)? = old?.action, new?.action != .folder(id) { removeFolderTree(id) }
         save()
     }
 
     func swapKeys(_ a: KeyPosition, _ b: KeyPosition) {
         let valid = 0..<KeyPosition.count
-        guard a != b, valid.contains(a.index), valid.contains(b.index) else { return }
-        profile.pages[currentPageIndex].keys.swapAt(a.index, b.index)
+        guard a != b, valid.contains(a.index), valid.contains(b.index), !isBackSlot(a), !isBackSlot(b) else { return }
+        let container = currentContainer
+        var ks = keys(in: container)
+        ks.swapAt(a.index, b.index)
+        setKeys(ks, in: container)
         save()
+    }
+
+    // MARK: - Folders
+
+    var isInFolder: Bool { !folderPath.isEmpty }
+
+    func isBackSlot(_ pos: KeyPosition) -> Bool { isInFolder && pos == KeyConfig.backSlot }
+
+    /// The open page or folder that edits apply to.
+    var currentContainer: KeyContainer {
+        if let id = folderPath.last { return .folder(id) }
+        return .page(currentPageIndex)
+    }
+
+    func folder(_ id: UUID) -> Folder? { profile.folders.first { $0.id == id } }
+
+    /// Adds an empty folder; place a `.folder(id)` key to reach it.
+    func createFolder(named name: String) -> UUID {
+        let f = Folder(name: name)
+        profile.folders.append(f)
+        save()
+        return f.id
+    }
+
+    func renameFolder(_ id: UUID, to name: String) {
+        guard let i = profile.folders.firstIndex(where: { $0.id == id }) else { return }
+        profile.folders[i].name = name
+        save()
+    }
+
+    func openFolder(_ id: UUID) {
+        guard folder(id) != nil else { return }
+        folderPath.append(id)
+    }
+
+    func closeFolder() {
+        _ = folderPath.popLast()
+    }
+
+    /// Leaves folders down to `level` of the breadcrumb (0 = the page).
+    func closeFolders(toLevel level: Int) {
+        guard level >= 0, level <= folderPath.count else { return }
+        folderPath = Array(folderPath.prefix(level))
+    }
+
+    /// Shows a folder wherever it lives: switches to its page and opens every folder on the way.
+    func reveal(folder id: UUID) {
+        var chain = [id]
+        var current = id
+        var seen: Set<UUID> = [id]
+        while let parent = parent(ofFolder: current) {
+            switch parent.container {
+            case .page(let i):
+                currentPageIndex = i
+                folderPath = chain.reversed()
+                return
+            case .folder(let up):
+                guard !seen.contains(up) else { return }
+                seen.insert(up)
+                chain.append(up)
+                current = up
+            }
+        }
+    }
+
+    /// The page, then each open folder.
+    var breadcrumb: [Crumb] {
+        let page = profile.pages[currentPageIndex]
+        let pageName = page.name.isEmpty ? String(format: L("Page %d"), currentPageIndex + 1) : page.name
+        return [Crumb(id: nil, name: pageName)] + folderPath.compactMap { id in folder(id).map { Crumb(id: id, name: $0.name) } }
+    }
+
+    /// Where the key that opens a folder sits.
+    func parent(ofFolder id: UUID) -> (container: KeyContainer, position: KeyPosition)? {
+        for (container, keys) in allContainers {
+            if let i = keys.firstIndex(where: { $0?.action == .folder(id) }) { return (container, KeyPosition(index: i)) }
+        }
+        return nil
+    }
+
+    /// Finds a key by its ID on any page or in any folder.
+    func locate(keyID: UUID) -> (container: KeyContainer, position: KeyPosition, key: KeyConfig)? {
+        for (container, keys) in allContainers {
+            if let i = keys.firstIndex(where: { $0?.id == keyID }), let key = keys[i] { return (container, KeyPosition(index: i), key) }
+        }
+        return nil
+    }
+
+    /// For a key that opens a non-empty folder: how many keys deleting it would remove (sub-folders included).
+    func folderDeletionCount(at pos: KeyPosition) -> Int? {
+        guard case .folder(let id)? = key(at: pos)?.action else { return nil }
+        let n = keyCount(inFolderTree: id, seen: [])
+        return n > 0 ? n : nil
+    }
+
+    private func keyCount(inFolderTree id: UUID, seen: Set<UUID>) -> Int {
+        guard !seen.contains(id), let f = folder(id) else { return 0 }
+        var n = 0
+        for key in f.keys.compactMap({ $0 }) {
+            n += 1
+            if case .folder(let sub) = key.action { n += keyCount(inFolderTree: sub, seen: seen.union([id])) }
+        }
+        return n
+    }
+
+    private func removeFolderTree(_ id: UUID) {
+        var remove = Set<UUID>()
+        var queue = [id]
+        while let next = queue.popLast() {
+            guard !remove.contains(next), let f = folder(next) else { continue }
+            remove.insert(next)
+            queue += Self.folderIDs(in: f.keys)
+        }
+        profile.folders.removeAll { remove.contains($0.id) }
+    }
+
+    /// Keeps only the open folders that still exist.
+    private func trimFolderPath() {
+        if let bad = folderPath.firstIndex(where: { folder($0) == nil }) { folderPath = Array(folderPath.prefix(bad)) }
+    }
+
+    /// Every page and folder with its keys.
+    var allContainers: [(KeyContainer, [KeyConfig?])] {
+        profile.pages.enumerated().map { (.page($0.offset), $0.element.keys) } + profile.folders.map { (.folder($0.id), $0.keys) }
+    }
+
+    func keys(in container: KeyContainer) -> [KeyConfig?] {
+        switch container {
+        case .page(let i): return profile.pages.indices.contains(i) ? profile.pages[i].keys : []
+        case .folder(let id): return folder(id)?.keys ?? []
+        }
+    }
+
+    private func setKeys(_ keys: [KeyConfig?], in container: KeyContainer) {
+        switch container {
+        case .page(let i): if profile.pages.indices.contains(i) { profile.pages[i].keys = keys }
+        case .folder(let id): if let i = profile.folders.firstIndex(where: { $0.id == id }) { profile.folders[i].keys = keys }
+        }
+    }
+
+    private func setKey(_ key: KeyConfig?, at index: Int, in container: KeyContainer) {
+        var ks = keys(in: container)
+        guard ks.indices.contains(index) else { return }
+        ks[index] = key
+        setKeys(ks, in: container)
     }
 
     func addPage() {
@@ -76,7 +286,10 @@ final class ProfileStore: ObservableObject {
 
     func removePage(at index: Int) {
         guard profile.pages.count > 1, profile.pages.indices.contains(index) else { return }
+        let removed = Self.folderIDs(in: profile.pages[index].keys)
+        folderPath = []
         profile.pages.remove(at: index)
+        removed.forEach(removeFolderTree)
         if currentPageIndex >= profile.pages.count { currentPageIndex = profile.pages.count - 1 }
         save()
     }
@@ -84,7 +297,7 @@ final class ProfileStore: ObservableObject {
     func pageIndex(id: UUID) -> Int? { profile.pages.firstIndex { $0.id == id } }
 
     func goTo(pageID: UUID) {
-        if let i = pageIndex(id: pageID) { currentPageIndex = i }
+        if let i = pageIndex(id: pageID) { folderPath = []; currentPageIndex = i }
     }
 
     /// Makes `bundleID` switch to the page when that app becomes frontmost.
@@ -123,26 +336,26 @@ final class ProfileStore: ObservableObject {
 
     /// Where a plugin action instance lives, found by its context.
     struct PluginActionLocation: Equatable {
-        var page: Int
+        var container: KeyContainer
         var position: KeyPosition
         var ref: PluginActionRef
         var key: KeyConfig
     }
 
     func pluginAction(context: String) -> PluginActionLocation? {
-        for (p, page) in profile.pages.enumerated() {
-            for (i, key) in page.keys.enumerated() {
+        for (container, keys) in allContainers {
+            for (i, key) in keys.enumerated() {
                 if let key = key, case .plugin(let ref) = key.action, ref.context == context {
-                    return PluginActionLocation(page: p, position: KeyPosition(index: i), ref: ref, key: key)
+                    return PluginActionLocation(container: container, position: KeyPosition(index: i), ref: ref, key: key)
                 }
             }
         }
         return nil
     }
 
-    /// Every placed plugin action, on all pages.
+    /// Every placed plugin action, on all pages and in all folders.
     var pluginActions: [PluginActionRef] {
-        profile.pages.flatMap { $0.keys.compactMap { key -> PluginActionRef? in
+        allContainers.flatMap { $0.1.compactMap { key -> PluginActionRef? in
             if let key = key, case .plugin(let ref) = key.action { return ref }
             return nil
         } }
@@ -157,7 +370,7 @@ final class ProfileStore: ObservableObject {
         guard ref != loc.ref else { return true }
         var key = loc.key
         key.action = .plugin(ref)
-        profile.pages[loc.page].keys[loc.position.index] = key
+        setKey(key, at: loc.position.index, in: loc.container)
         save()
         return true
     }

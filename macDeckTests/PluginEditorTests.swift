@@ -59,7 +59,7 @@ final class PluginEditorTests: XCTestCase {
         let ref = PluginActionRef(pluginUUID: "p", actionUUID: "a", context: "C")
         store.update(key: KeyPosition(row: 1, col: 1), KeyConfig(title: "", action: .plugin(ref)))
         store.goTo(.index(0))
-        XCTAssertEqual(store.pluginAction(context: "C")?.page, 1)
+        XCTAssertEqual(store.pluginAction(context: "C")?.container, .page(1))
         XCTAssertEqual(store.pluginAction(context: "C")?.position, KeyPosition(row: 1, col: 1))
         XCTAssertEqual(store.pluginActions.map(\.context), ["C"])
         XCTAssertTrue(store.updatePluginAction(context: "C") { $0.settings = .object(["x": .bool(true)]); $0.state = 1 })

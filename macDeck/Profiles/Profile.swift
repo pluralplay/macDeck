@@ -112,6 +112,15 @@ struct Folder: Codable, Identifiable, Equatable {
     }
 }
 
+extension KeyConfig {
+    /// The Back key shown in the top-left slot of every folder. Synthesized, never stored or edited.
+    static let back = KeyConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000BAC0")!,
+                                title: L("Back"), symbol: "chevron.left", background: RGBColor(r: 0.16, g: 0.16, b: 0.18),
+                                action: .none)
+    /// Slot of the Back key inside folders.
+    static let backSlot = KeyPosition(row: 0, col: 0)
+}
+
 /// What a display-only secondary screen shows.
 enum ScreenWidget: Codable, Equatable {
     case none
